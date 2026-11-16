@@ -1,0 +1,74 @@
+"""Labels must reproduce the case counts in pre-registration note section 4a exactly."""
+
+from p4 import labels as L
+
+
+def _mal(df, col="tone_group"):
+    return tuple(L.counts_by_group(df, col)["malignant"])
+
+
+def test_ddi_counts(ddi_raw):
+    lab = L.labels_ddi(ddi_raw)
+    assert len(lab) == 656
+    assert _mal(lab) == (49, 74, 48)
+    assert tuple(L.counts_by_group(lab)["total"]) == (208, 241, 207)
+
+
+def test_f17k_scale_primary(f17k_raw):
+    lab = L.labels_fitzpatrick17k(f17k_raw)
+    assert len(lab) == 16577
+    assert _mal(lab) == (1195, 757, 208)          # primary = Scale AI
+    assert _mal(lab, "tone_scale") == (1195, 757, 208)
+
+
+def test_f17k_centaur_and_agreement(f17k_raw):
+    lab = L.labels_fitzpatrick17k(f17k_raw)
+    assert _mal(lab, "tone_centaur") == (1403, 569, 126)
+    assert _mal(lab, "tone_agree") == (1052, 396, 98)
+
+
+def test_f17k_unknown_tone(f17k_raw):
+    lab = L.labels_fitzpatrick17k(f17k_raw)
+    assert lab["tone_scale"].isna().sum() == 565
+    assert lab["tone_centaur"].isna().sum() == 1073
+
+
+def test_f17k_exact_agreement_rate(f17k_raw):
+    # Six-level exact agreement where both labels known: 47.9% (matches Pennie preprint).
+    d = f17k_raw[(f17k_raw.fitzpatrick_scale > 0) & (f17k_raw.fitzpatrick_centaur > 0)]
+    rate = (d.fitzpatrick_scale == d.fitzpatrick_centaur).mean()
+    assert round(rate * 100, 1) == 47.9
+
+
+def test_pad_counts(pad_raw):
+    lab = L.labels_pad(pad_raw)
+    assert len(lab) == 2298
+    assert lab["patient_id"].nunique() == 1373
+    les = lab.drop_duplicates("lesion_id")          # lesion_id = patient_id + raw lesion_id
+    assert len(les) == 1891
+    assert les["malignant"].sum() == 833
+    assert les["tone_group"].isna().sum() == 712
+    assert les.loc[les["tone_group"].isna(), "malignant"].sum() == 0
+    vvi = les[les["tone_group"] == "V-VI"]
+    assert (len(vvi), vvi["malignant"].sum()) == (10, 4)
+
+
+def test_pad_raw_lesion_id_reuse_documented(pad_raw):
+    # The dataset's own lesion count (1,641) counts raw lesion IDs; 250 of them
+    # are shared by two patients. Pinned so any new data version is noticed.
+    assert pad_raw["lesion_id"].nunique() == 1641
+    assert (pad_raw.groupby("lesion_id")["patient_id"].nunique() > 1).sum() == 250
+
+
+def test_pad_ack_sensitivity_adds_only_ack(pad_raw):
+    base = L.labels_pad(pad_raw)
+    ack = L.labels_pad(pad_raw, ack_malignant=True)
+    changed = base["malignant"] != ack["malignant"]
+    assert set(base.loc[changed, "diagnosis"]) == {"ACK"}
+
+
+def test_fst_mapping_edges():
+    assert L.fst_to_group(-1) is L.pd.NA
+    assert L.fst_to_group(None) is L.pd.NA
+    assert L.fst_to_group("6.0") == "V-VI"
+    assert L.fst_to_group(2) == "I-II"

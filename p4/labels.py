@@ -1,0 +1,105 @@
+"""Label construction for Paper 4 (pre-registration note, section 0, 15 Nov 2026).
+
+Binary target: malignant (1) versus non-malignant (0).
+Tone groups: Fitzpatrick I-II, III-IV, V-VI. Unknown tone (-1 or missing) -> NA.
+"""
+
+import pandas as pd
+
+TONE_GROUPS = ("I-II", "III-IV", "V-VI")
+
+# PAD-UFES-20: malignant = BCC, SCC, MEL. ACK non-malignant (primary);
+# sensitivity analysis counts ACK as malignant.
+PAD_MALIGNANT = {"BCC", "SCC", "MEL"}
+PAD_MALIGNANT_ACK = PAD_MALIGNANT | {"ACK"}
+
+
+def fst_to_group(value):
+    """Map a Fitzpatrick type (1-6) to a three-level group; anything else -> NA."""
+    try:
+        v = int(float(value))
+    except (TypeError, ValueError):
+        return pd.NA
+    if v in (1, 2):
+        return "I-II"
+    if v in (3, 4):
+        return "III-IV"
+    if v in (5, 6):
+        return "V-VI"
+    return pd.NA
+
+
+def ddi_tone_to_group(value):
+    """DDI skin_tone is already grouped: 12 = I-II, 34 = III-IV, 56 = V-VI."""
+    return {12: "I-II", 34: "III-IV", 56: "V-VI"}.get(int(value), pd.NA)
+
+
+def _to_bool(series):
+    return series.astype(str).str.strip().str.lower().map({"true": True, "false": False})
+
+
+def labels_ddi(df):
+    out = pd.DataFrame({
+        "image_id": df["DDI_file"].astype(str),
+        "malignant": _to_bool(df["malignant"]).astype(int),
+        "tone_group": df["skin_tone"].map(ddi_tone_to_group),
+        "fst_raw": df["skin_tone"],
+        "diagnosis": df["disease"],
+    })
+    if out["malignant"].isna().any():
+        raise ValueError("DDI: unparseable malignant flag")
+    return out
+
+
+def labels_fitzpatrick17k(df):
+    out = pd.DataFrame({
+        "image_id": df["md5hash"].astype(str),
+        "malignant": (df["three_partition_label"].str.strip() == "malignant").astype(int),
+        "tone_scale": df["fitzpatrick_scale"].map(fst_to_group),
+        "tone_centaur": df["fitzpatrick_centaur"].map(fst_to_group),
+        "fst_scale_raw": df["fitzpatrick_scale"],
+        "fst_centaur_raw": df["fitzpatrick_centaur"],
+        "diagnosis": df["label"],
+        "qc": df["qc"],
+        "url": df["url"],
+    })
+    # Primary tone label: Scale AI (decided 15 Nov 2026).
+    out["tone_group"] = out["tone_scale"]
+    # Agreement-only: both labelers give the same three-level group.
+    agree = out["tone_scale"].notna() & (out["tone_scale"] == out["tone_centaur"])
+    out["tone_agree"] = out["tone_scale"].where(agree, pd.NA)
+    return out
+
+
+def labels_pad(df, ack_malignant=False):
+    """One row per image, with lesion and patient IDs kept for grouping."""
+    malignant_set = PAD_MALIGNANT_ACK if ack_malignant else PAD_MALIGNANT
+    diag = df["diagnostic"].astype(str).str.strip().str.upper()
+    # lesion_id is NOT unique across patients in PAD-UFES-20 v1 (250 IDs are
+    # reused by different patients, with different diagnoses; found 16 Nov 2026).
+    # The lesion unit is therefore (patient_id, lesion_id).
+    out = pd.DataFrame({
+        "image_id": df["img_id"].astype(str),
+        "patient_id": df["patient_id"].astype(str),
+        "lesion_id": df["patient_id"].astype(str) + "_" + df["lesion_id"].astype(str),
+        "lesion_id_raw": df["lesion_id"].astype(str),
+        "diagnosis": diag,
+        "malignant": diag.isin(malignant_set).astype(int),
+        "tone_group": df["fitspatrick"].map(fst_to_group),
+        "fst_raw": df["fitspatrick"],
+        "biopsed": _to_bool(df["biopsed"]),
+    })
+    # A lesion must carry one diagnosis.
+    n_diag = out.groupby("lesion_id")["diagnosis"].nunique()
+    bad = n_diag[n_diag > 1]
+    if len(bad):
+        raise ValueError(f"PAD-UFES-20: lesions with conflicting diagnoses: {list(bad.index)[:10]}")
+    return out
+
+
+def counts_by_group(df, tone_col="tone_group"):
+    """Malignant and total counts per tone group (NA excluded)."""
+    d = df[df[tone_col].notna()]
+    g = d.groupby(tone_col)["malignant"].agg(["sum", "count"])
+    g.columns = ["malignant", "total"]
+    return g.reindex(list(TONE_GROUPS)).fillna(0).astype(int)

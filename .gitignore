@@ -1,0 +1,13 @@
+# Data never enters the repo (licences: CC BY-NC, CC BY-NC-SA, Stanford RUA)
+data/
+labels/
+splits/
+*.png
+*.jpg
+*.jpeg
+checkpoints/
+runs/
+# Provenance log and manifests ARE committed
+__pycache__/
+.pytest_cache/
+*.pyc
