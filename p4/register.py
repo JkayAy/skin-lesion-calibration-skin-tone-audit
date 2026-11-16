@@ -18,7 +18,9 @@ DATASETS = {
     "ham10000": {
         "source": "Harvard Dataverse",
         "doi": "10.7910/DVN/DBW86T",
-        "version": "TO CONFIRM (4.0 per Custom Dataset Terms link)",
+        "version": "4.0 (V4), confirmed on the dataset page 16 Nov 2026",
+        "citation": "Tschandl, Philipp, 2018, \"The HAM10000 dataset, a large collection of multi-source dermatoscopic images of common pigmented skin lesions\", https://doi.org/10.7910/DVN/DBW86T, Harvard Dataverse, V4, UNF:6:KCZFcBLiFE5ObWcTc2ZBOA== [fileUNF]",
+        "host": "ViDIR Dataverse (Medical University of Vienna), Harvard Dataverse",
         "licence": "CC BY-NC 4.0",
         "commercial_use": False,
         "role": "train (Arm B)",
