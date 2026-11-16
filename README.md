@@ -23,3 +23,6 @@ Every step appends to `provenance_log.jsonl`.
 
 ## Data note (16 Nov 2026)
 PAD-UFES-20 v1 reuses 250 `lesion_id` values across different patients (different diagnoses). The lesion unit used here is `patient_id + lesion_id`: 1,891 lesions, 833 malignant. The dataset's own figure of 1,641 lesions counts raw IDs. Splits are by patient, so they are unaffected.
+
+## Data note 2 (16 Nov 2026)
+PAD-UFES-20 contains 16 pairs of identical images (15 byte-identical, 1 pixel-identical) filed for the same patient under two lesion IDs; 7 pairs disagree on malignant vs non-malignant. Rule fixed before any model result: both copies of conflicting pairs are excluded; for agreeing pairs the later filename is excluded. List: `data_fixes/pad_identical_image_exclusions.csv` (23 images). Result: 2,275 images, 1,879 lesions, 826 malignant. No identical or near-duplicate images were found between PAD-UFES-20 and DDI.

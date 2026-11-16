@@ -1,0 +1,24 @@
+image_id,pair_with,action,reason
+PAT_202_307_424.png,PAT_202_308_721.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_202_308_721.png,PAT_202_307_424.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_302_651_529.png,PAT_302_650_477.png,exclude,identical image in same patient under two lesion IDs; labels agree on malignant; kept first in sort order
+PAT_311_667_416.png,PAT_311_666_191.png,exclude,identical image in same patient under two lesion IDs; labels agree on malignant; kept first in sort order
+PAT_380_773_362.png,PAT_380_1540_959.png,exclude,identical image in same patient under two lesion IDs; labels agree on malignant; kept first in sort order
+PAT_38_1002_34.png,PAT_38_1003_68.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_38_1002_668.png,PAT_38_1003_226.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_38_1003_226.png,PAT_38_1002_668.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_38_1003_68.png,PAT_38_1002_34.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_419_2767_323.png,PAT_419_833_148.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_419_833_148.png,PAT_419_2767_323.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_528_993_589.png,PAT_528_3072_615.png,exclude,identical image in same patient under two lesion IDs; labels agree on malignant; kept first in sort order
+PAT_56_88_274.png,PAT_56_86_479.png,exclude,identical image in same patient under two lesion IDs; labels agree on malignant; kept first in sort order
+PAT_570_1085_344.png,PAT_570_1084_637.png,exclude,identical image in same patient under two lesion IDs; labels agree on malignant; kept first in sort order
+PAT_570_1085_429.png,PAT_570_1084_939.png,exclude,identical image in same patient under two lesion IDs; labels agree on malignant; kept first in sort order
+PAT_691_1311_2.png,PAT_691_3994_671.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_691_1311_890.png,PAT_691_3994_791.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_691_3994_671.png,PAT_691_1311_2.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_691_3994_791.png,PAT_691_1311_890.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_701_4056_457.png,PAT_701_1321_156.png,exclude,identical image in same patient under two lesion IDs; labels agree on malignant; kept first in sort order
+PAT_759_1433_914.png,PAT_759_1538_566.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_759_1538_566.png,PAT_759_1433_914.png,exclude,identical image in same patient under two lesion IDs; malignant labels conflict
+PAT_834_1574_276.png,PAT_834_1572_430.png,exclude,identical image in same patient under two lesion IDs; labels agree on malignant; kept first in sort order

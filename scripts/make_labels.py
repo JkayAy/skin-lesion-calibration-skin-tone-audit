@@ -47,12 +47,12 @@ def main(argv=None):
     if a.pad:
         raw = pd.read_csv(a.pad)
         for ack, name in ((False, "pad_labels.csv"), (True, "pad_labels_ack_malignant.csv")):
-            lab = L.labels_pad(raw, ack_malignant=ack)
+            lab = L.apply_pad_exclusions(L.labels_pad(raw, ack_malignant=ack))
             lab.to_csv(a.out / name, index=False)
             log_step("make_labels", "pad_ufes_20", len(raw), len(lab),
-                     f"malignant = BCC/SCC/MEL{' + ACK (sensitivity analysis)' if ack else ''}",
+                     f"23 identical-copy images excluded (data_fixes/); malignant = BCC/SCC/MEL{' + ACK (sensitivity analysis)' if ack else ''}",
                      inputs={"metadata_sha256": sha256_file(a.pad)})
-        lesions = L.labels_pad(raw).drop_duplicates("lesion_id")
+        lesions = L.apply_pad_exclusions(L.labels_pad(raw)).drop_duplicates("lesion_id")
         print(f"PAD-UFES-20: {lesions['malignant'].sum()} malignant of {len(lesions)} lesions")
 
 

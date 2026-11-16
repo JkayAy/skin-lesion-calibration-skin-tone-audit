@@ -4,6 +4,8 @@ Binary target: malignant (1) versus non-malignant (0).
 Tone groups: Fitzpatrick I-II, III-IV, V-VI. Unknown tone (-1 or missing) -> NA.
 """
 
+from pathlib import Path
+
 import pandas as pd
 
 TONE_GROUPS = ("I-II", "III-IV", "V-VI")
@@ -95,6 +97,21 @@ def labels_pad(df, ack_malignant=False):
     if len(bad):
         raise ValueError(f"PAD-UFES-20: lesions with conflicting diagnoses: {list(bad.index)[:10]}")
     return out
+
+
+PAD_EXCLUSIONS = Path(__file__).resolve().parents[1] / "data_fixes" / "pad_identical_image_exclusions.csv"
+
+
+def apply_pad_exclusions(lab, path=PAD_EXCLUSIONS):
+    """Drop PAD-UFES-20 images that are identical copies filed under two lesion IDs
+    (rule agreed 16 Nov 2026, before any model result): both copies go when the
+    malignant labels conflict; otherwise the later filename goes. The same list
+    applies to the ACK-as-malignant sensitivity analysis."""
+    ex = pd.read_csv(path)
+    missing = set(ex["image_id"]) - set(lab["image_id"])
+    if missing:
+        raise ValueError(f"exclusion list names unknown images: {sorted(missing)[:5]}")
+    return lab[~lab["image_id"].isin(ex["image_id"])].reset_index(drop=True)
 
 
 def counts_by_group(df, tone_col="tone_group"):

@@ -72,3 +72,22 @@ def test_fst_mapping_edges():
     assert L.fst_to_group(None) is L.pd.NA
     assert L.fst_to_group("6.0") == "V-VI"
     assert L.fst_to_group(2) == "I-II"
+
+
+def test_pad_exclusions_after_identical_copies(pad_raw):
+    # Rule agreed 16 Nov 2026: 7 conflicting pairs -> both copies out (14),
+    # 9 agreeing pairs -> later filename out (9). 23 images in total.
+    base = L.labels_pad(pad_raw)
+    lab = L.apply_pad_exclusions(base)
+    assert len(base) - len(lab) == 23
+    assert len(lab) == 2275
+    assert lab["patient_id"].nunique() == 1373      # no patient lost entirely
+    les = lab.drop_duplicates("lesion_id")
+    assert (len(les), les["malignant"].sum()) == (1879, 826)
+
+
+def test_pad_exclusion_file_shape():
+    import pandas as pd
+    ex = pd.read_csv(L.PAD_EXCLUSIONS)
+    assert len(ex) == 23 and ex["image_id"].is_unique
+    assert ex["reason"].str.contains("conflict").sum() == 14
