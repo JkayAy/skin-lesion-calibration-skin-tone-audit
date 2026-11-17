@@ -20,6 +20,7 @@ def main(argv=None):
     ap.add_argument("--ddi", type=Path)
     ap.add_argument("--f17k", type=Path)
     ap.add_argument("--pad", type=Path)
+    ap.add_argument("--ham", type=Path)
     ap.add_argument("--out", type=Path, default=Path("labels"))
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
@@ -58,6 +59,18 @@ def main(argv=None):
                      inputs={"metadata_sha256": sha256_file(a.pad)})
         lesions = L.apply_pad_exclusions(L.labels_pad(raw)).drop_duplicates("lesion_id")
         print(f"PAD-UFES-20: {lesions['malignant'].sum()} malignant of {len(lesions)} lesions")
+
+
+    if a.ham:
+        raw = pd.read_csv(a.ham)
+        for mode, name in (("exclude", "ham10000_labels.csv"), ("malignant", "ham10000_labels_akiec_malignant.csv")):
+            lab = L.labels_ham(raw, akiec=mode)
+            lab.to_csv(a.out / name, index=False)
+            log_step("make_labels", "ham10000", len(raw), len(lab),
+                     f"malignant = mel, bcc; akiec {mode}; lesion merge from data_fixes/ham_lesion_merges.csv",
+                     inputs={"metadata_sha256": sha256_file(a.ham)})
+        lab = L.labels_ham(raw)
+        print(f"HAM10000: {lab['malignant'].sum()} malignant of {len(lab)} images, {lab['lesion_id'].nunique()} lesions")
 
 
 if __name__ == "__main__":

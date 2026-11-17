@@ -107,3 +107,27 @@ def test_f17k_label_conflict_exclusions(f17k_raw):
     orig = L.apply_f17k_exclusions(lab.assign(malignant=lab["malignant_orig"]), "original_labels")
     assert len(lab) - len(prim) == 4 and len(lab) - len(orig) == 6
     assert _mal(prim, "tone_scale") == (1088, 706, 196)
+
+
+def test_ham_counts_primary(ham_raw):
+    assert len(ham_raw) == 10015 and ham_raw["lesion_id"].nunique() == 7470
+    lab = L.labels_ham(ham_raw)
+    assert len(lab) == 10015 - 327                      # akiec excluded
+    assert lab["malignant"].sum() == 1627               # mel + bcc images
+    assert lab.loc[lab.malignant == 1, "lesion_id"].nunique() == 941
+    assert lab["lesion_id"].nunique() == 7470 - 228 - 1  # akiec lesions out, one merge
+
+
+def test_ham_akiec_sensitivity(ham_raw):
+    lab = L.labels_ham(ham_raw, akiec="malignant")
+    assert len(lab) == 10015 and lab["malignant"].sum() == 1627 + 327
+
+
+def test_ham_merge_keeps_duplicate_together(ham_raw):
+    from p4.splits import check_split, grouped_split
+    lab = L.labels_ham(ham_raw)
+    pair = lab[lab.image_id.isin(["ISIC_0025226", "ISIC_0030074"])]
+    assert pair["lesion_id"].nunique() == 1
+    out = grouped_split(lab, "lesion_id")
+    assert check_split(out, "lesion_id")
+    assert out[out.image_id.isin(["ISIC_0025226", "ISIC_0030074"])]["split"].nunique() == 1

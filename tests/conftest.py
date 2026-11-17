@@ -29,3 +29,11 @@ def f17k_raw():
 @pytest.fixture(scope="session")
 def pad_raw():
     return _load("pad")
+
+
+@pytest.fixture(scope="session")
+def ham_raw():
+    p = META / "HAM10000_metadata.csv"
+    if not p.exists():
+        pytest.skip(f"{p} not found (set P4_META_DIR)")
+    return pd.read_csv(p)

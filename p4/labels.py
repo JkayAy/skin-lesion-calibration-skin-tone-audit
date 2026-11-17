@@ -140,3 +140,34 @@ def counts_by_group(df, tone_col="tone_group"):
     g = d.groupby(tone_col)["malignant"].agg(["sum", "count"])
     g.columns = ["malignant", "total"]
     return g.reindex(list(TONE_GROUPS)).fillna(0).astype(int)
+
+
+# HAM10000 (Arm B). Decided 17 Nov 2026, before any model result:
+# malignant = mel, bcc; benign = nv, bkl, df, vasc; akiec (actinic keratosis
+# merged with Bowen's disease, inseparable) is EXCLUDED in the primary
+# analysis and counted malignant in a sensitivity analysis.
+HAM_MALIGNANT = {"mel", "bcc"}
+HAM_BENIGN = {"nv", "bkl", "df", "vasc"}
+HAM_MERGES = Path(__file__).resolve().parents[1] / "data_fixes" / "ham_lesion_merges.csv"
+
+
+def labels_ham(df, akiec="exclude", merges=HAM_MERGES):
+    if akiec not in ("exclude", "malignant"):
+        raise ValueError("akiec must be 'exclude' or 'malignant'")
+    dx = df["dx"].astype(str).str.strip().str.lower()
+    unknown = set(dx) - HAM_MALIGNANT - HAM_BENIGN - {"akiec"}
+    if unknown:
+        raise ValueError(f"HAM10000: unexpected dx values {sorted(unknown)}")
+    mal = HAM_MALIGNANT | ({"akiec"} if akiec == "malignant" else set())
+    out = pd.DataFrame({
+        "image_id": df["image_id"].astype(str),
+        "lesion_id_raw": df["lesion_id"].astype(str),
+        "diagnosis": dx,
+        "malignant": dx.isin(mal).astype(int),
+        "dx_type": df["dx_type"],
+    })
+    m = pd.read_csv(merges).set_index("lesion_id")["merge_into"]
+    out["lesion_id"] = out["lesion_id_raw"].map(lambda x: m.get(x, x))
+    if akiec == "exclude":
+        out = out[out["diagnosis"] != "akiec"].reset_index(drop=True)
+    return out

@@ -1,0 +1,2 @@
+lesion_id,merge_into,reason
+HAM_0004919,HAM_0000140,"ISIC_0025226 and ISIC_0030074 are the same image (pHash Hamming 2, cosine 0.964) filed under two lesion IDs; merged so a lesion-level split keeps them together (17 Nov 2026)"

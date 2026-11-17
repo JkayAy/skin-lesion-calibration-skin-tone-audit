@@ -1,4 +1,4 @@
-# Paper 4: Analysis plan (DRAFT v0.5, 17 Nov 2026)
+# Paper 4: Analysis plan (DRAFT v0.6, 17 Nov 2026)
 
 Companion to the pre-registration note (v1.0-draft). Frozen together with the note (repo copy `prereg/analysis_plan.md`; its SHA-256 is stored at freeze alongside the note's). Items marked CONFIRMED were approved by the author. Nothing here involves a model prediction on test data.
 
@@ -17,23 +17,26 @@ Per dataset: file path, SHA-256, size, source URL or DOI, dataset version, licen
 - DDI: canonical metadata is the Redivis `ddi_metadata.csv`; the copy inside the image zip differs only in format (checked 16 Nov). Image zip SHA-256 08d6edc0e69b6dad...
 - PAD-UFES-20: Mendeley download `zr7vgbcyr2-1.zip` (three inner image zips plus metadata.csv, identical to the attached metadata); 2,298 images, all matching the metadata (16 Nov).
 - Fitzpatrick17k: `fitzpatrick17k.zip` from the authors' request form (1.42 GB); 16,577 JPEGs, one per CSV row, each file's MD5 equal to its filename, all readable (17 Nov).
-- HAM10000: V4 (citation in note section 4); images not yet downloaded (Arm B only).
+- HAM10000: V4 (citation in note section 4); HAM10000_images_part_1.zip and part_2.zip, 10,015 JPEGs, all matching HAM10000_metadata and readable (17 Nov).
 
 ## 3. Labels (script: `make_labels.py`)
 One labels file per dataset using the mapping in note section 0. Unit tests (24, all passing) reproduce these counts exactly:
 - DDI malignant 49 / 74 / 48 (I-II / III-IV / V-VI).
 - Fitzpatrick17k primary labelling (actinic keratosis non-malignant): Scale AI 1,090 / 706 / 196, Centaur 1,284 / 526 / 119, agreement-only 959 / 369 / 91. Original labelling (`malignant_orig`): 1,195 / 757 / 208; 1,403 / 569 / 126; 1,052 / 396 / 98.
+- HAM10000 (Arm B, primary mapping): 9,688 images, 7,241 lesions, 1,627 malignant images (941 malignant lesions); akiec-as-malignant sensitivity: 10,015 images, 1,954 malignant.
 - PAD-UFES-20: lesion = patient_id + lesion_id (250 raw lesion IDs reused across patients); after the identical-copy exclusions 2,275 images, 1,879 lesions, 826 malignant.
 Fitzpatrick17k images with tone label -1 (565 Scale AI, 1,073 Centaur) are excluded from tone-group comparisons, kept in overall metrics, and their number reported.
 
 Data rules CONFIRMED before any model result:
 - PAD-UFES-20 identical copies (16 Nov): 16 identical pairs filed for one patient under two lesion IDs. Conflicting malignant labels (7 pairs): both copies excluded. Agreeing (9 pairs): later filename excluded. 23 images, `data_fixes/pad_identical_image_exclusions.csv`, applied by `apply_pad_exclusions` in every PAD analysis.
 - Fitzpatrick17k actinic keratosis (17 Nov): the dataset's three_partition_label counts actinic keratosis (175 images) as malignant; PAD-UFES-20 and DDI do not. Primary analysis recodes it non-malignant; the original labelling is a sensitivity analysis.
+- HAM10000 akiec (17 Nov): akiec merges actinic keratosis and Bowen's disease and cannot be separated; excluded from the primary Arm B analysis, counted malignant in a sensitivity analysis. Malignant = mel, bcc; benign = nv, bkl, df, vasc.
+- HAM10000 lesion merge (17 Nov): HAM_0004919 merged into HAM_0000140 (same image under two lesion IDs), `data_fixes/ham_lesion_merges.csv`.
 - Fitzpatrick17k label-conflict clusters (17 Nov): near-duplicate clusters whose members carry conflicting malignant labels are excluded from all metrics. 4 images (primary labelling), 6 images (original labelling); `data_fixes/f17k_label_conflict_exclusions.csv`, applied by `apply_f17k_exclusions`.
 
 ## 4. Splits (script: `make_splits.py`) CONFIRMED
 - PAD-UFES-20 (after exclusions): group by patient_id, stratified by malignant, 70% train / 15% validation / 15% internal test, fixed seed 20261116. Assertions: no patient in two splits; all images of a lesion in one split. Result: 961 / 206 / 206 patients; 1,585 / 337 / 353 images.
-- HAM10000 (Arm B): group by lesion_id, same proportions and assertions; check first for lesion IDs reused across patients and for identical copies.
+- HAM10000 (Arm B): group by lesion_id after the merge, same proportions and assertions. Result: 5,068 / 1,086 / 1,087 lesions; 6,768 / 1,450 / 1,470 images. HAM10000 has no patient IDs, so lesions of one patient may fall in different splits (a stated limitation of Arm B).
 - DDI and Fitzpatrick17k: test only, no splits. Operating point and recalibration always come from the in-domain PAD-UFES-20 (Arm A) or HAM10000 (Arm B) validation split.
 - Internal test split is reported as in-domain performance only, never used for decisions.
 
@@ -50,7 +53,8 @@ Results (data cleaning, not model results; provenance JSON in each `dedupe_*` fo
 - Within PAD-UFES-20 (16 Nov): 2,298 images, 52 candidates, 16 confirmed, all within one patient; handled by the identical-copy rule.
 - Within Fitzpatrick17k (17 Nov): 16,577 images, 439 candidates, 192 confirmed, 16,387 clusters (largest 3). Conflicting-tone clusters: 47 (96 images) under Scale AI, 17 (35 images) under Centaur. Label-conflict clusters: see section 3.
 - PAD-UFES-20 vs DDI: 2 candidates, 0 confirmed. PAD-UFES-20 vs Fitzpatrick17k: 61 candidates, 0 confirmed (highest cosine 0.77). DDI vs Fitzpatrick17k: 3 candidates, 0 confirmed. Arm A has no training-test leakage and the two test sets are independent.
-- Still to run (Arm B): within HAM10000, HAM10000 vs DDI, HAM10000 vs Fitzpatrick17k, PAD-UFES-20 vs HAM10000.
+- Within HAM10000 (17 Nov): 10,015 images, 5,810 candidates, 86 confirmed (85 within one lesion; 1 across lesions, merged), 9,938 clusters.
+- PAD-UFES-20 vs HAM10000: 665 candidates, 0 confirmed. Fitzpatrick17k vs HAM10000: 580, 0. DDI vs HAM10000: 26, 0. All cross-dataset leakage checks complete and clean.
 
 ## 6. Model and training CONFIRMED
 - One backbone for all arms: ConvNeXt-Tiny, ImageNet-pretrained, fine-tuned end to end. Fixed before the pilot.
@@ -83,11 +87,11 @@ An inner 1,000-resample bootstrap may be used for the simulation only (pre-speci
 Containerised (Dockerfile pinned to library versions); one command re-runs each step from manifests; all figures and tables generated by scripts that print the run ID; audit log of every script invocation. Seed list recorded in the config. Model card and failure-mode table generated from logged runs.
 
 ## 11. Tests that must pass before freezing
-- Label counts, including all exclusions and the actinic keratosis recode. DONE (24 tests pass; latest commit 1648a18).
+- Label counts, including all exclusions and the actinic keratosis recode. DONE (27 tests pass).
 - Split assertions. DONE.
 - Freeze guard. DONE (`predict_external.py` itself still to write, after freezing).
 - Dedupe thresholds and clustering on synthetic images. DONE.
 - Dry run of `simulate_power.py` on synthetic data recovers injected gaps. To do (December; does not touch study data).
 
 ## 12. Open items
-- None for the author's decision. Operational: HAM10000 images (Arm B).
+- None. Data preparation for both arms is complete.
