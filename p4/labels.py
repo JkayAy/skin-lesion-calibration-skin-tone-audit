@@ -53,10 +53,19 @@ def labels_ddi(df):
     return out
 
 
+F17K_EXCLUSIONS = Path(__file__).resolve().parents[1] / "data_fixes" / "f17k_label_conflict_exclusions.csv"
+
+
 def labels_fitzpatrick17k(df):
+    """Primary (decided 17 Nov 2026): malignant = three_partition_label 'malignant'
+    EXCEPT actinic keratosis, recoded non-malignant to match PAD-UFES-20 and DDI.
+    `malignant_orig` keeps the dataset's own labelling (sensitivity analysis)."""
+    orig = (df["three_partition_label"].str.strip() == "malignant")
+    is_ak = df["label"].str.strip().str.lower() == "actinic keratosis"
     out = pd.DataFrame({
         "image_id": df["md5hash"].astype(str),
-        "malignant": (df["three_partition_label"].str.strip() == "malignant").astype(int),
+        "malignant": (orig & ~is_ak).astype(int),
+        "malignant_orig": orig.astype(int),
         "tone_scale": df["fitzpatrick_scale"].map(fst_to_group),
         "tone_centaur": df["fitzpatrick_centaur"].map(fst_to_group),
         "fst_scale_raw": df["fitzpatrick_scale"],
@@ -111,6 +120,17 @@ def apply_pad_exclusions(lab, path=PAD_EXCLUSIONS):
     missing = set(ex["image_id"]) - set(lab["image_id"])
     if missing:
         raise ValueError(f"exclusion list names unknown images: {sorted(missing)[:5]}")
+    return lab[~lab["image_id"].isin(ex["image_id"])].reset_index(drop=True)
+
+
+def apply_f17k_exclusions(lab, labelling="primary", path=F17K_EXCLUSIONS):
+    """Drop Fitzpatrick17k near-duplicate clusters whose members carry conflicting
+    malignant labels under the given labelling ('primary' or 'original_labels').
+    Rule agreed 17 Nov 2026, before any model result."""
+    ex = pd.read_csv(path)
+    ex = ex[ex["labelling"] == labelling]
+    if ex.empty:
+        raise ValueError(f"unknown labelling {labelling!r}")
     return lab[~lab["image_id"].isin(ex["image_id"])].reset_index(drop=True)
 
 

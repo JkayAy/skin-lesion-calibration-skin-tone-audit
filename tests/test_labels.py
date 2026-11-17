@@ -17,14 +17,22 @@ def test_ddi_counts(ddi_raw):
 def test_f17k_scale_primary(f17k_raw):
     lab = L.labels_fitzpatrick17k(f17k_raw)
     assert len(lab) == 16577
-    assert _mal(lab) == (1195, 757, 208)          # primary = Scale AI
-    assert _mal(lab, "tone_scale") == (1195, 757, 208)
+    # Primary (17 Nov 2026): actinic keratosis recoded non-malignant.
+    assert _mal(lab) == (1090, 706, 196)          # primary tone = Scale AI
+    assert lab["malignant"].sum() == 2088
+    # Dataset's own labelling, kept for the sensitivity analysis.
+    orig = lab.assign(malignant=lab["malignant_orig"])
+    assert _mal(orig, "tone_scale") == (1195, 757, 208)
+    assert lab["malignant_orig"].sum() - lab["malignant"].sum() == 175  # AK images
 
 
 def test_f17k_centaur_and_agreement(f17k_raw):
     lab = L.labels_fitzpatrick17k(f17k_raw)
-    assert _mal(lab, "tone_centaur") == (1403, 569, 126)
-    assert _mal(lab, "tone_agree") == (1052, 396, 98)
+    assert _mal(lab, "tone_centaur") == (1284, 526, 119)
+    assert _mal(lab, "tone_agree") == (959, 369, 91)
+    orig = lab.assign(malignant=lab["malignant_orig"])
+    assert _mal(orig, "tone_centaur") == (1403, 569, 126)
+    assert _mal(orig, "tone_agree") == (1052, 396, 98)
 
 
 def test_f17k_unknown_tone(f17k_raw):
@@ -91,3 +99,11 @@ def test_pad_exclusion_file_shape():
     ex = pd.read_csv(L.PAD_EXCLUSIONS)
     assert len(ex) == 23 and ex["image_id"].is_unique
     assert ex["reason"].str.contains("conflict").sum() == 14
+
+
+def test_f17k_label_conflict_exclusions(f17k_raw):
+    lab = L.labels_fitzpatrick17k(f17k_raw)
+    prim = L.apply_f17k_exclusions(lab, "primary")
+    orig = L.apply_f17k_exclusions(lab.assign(malignant=lab["malignant_orig"]), "original_labels")
+    assert len(lab) - len(prim) == 4 and len(lab) - len(orig) == 6
+    assert _mal(prim, "tone_scale") == (1088, 706, 196)

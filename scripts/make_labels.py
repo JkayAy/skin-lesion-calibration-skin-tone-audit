@@ -34,10 +34,14 @@ def main(argv=None):
 
     if a.f17k:
         raw = pd.read_csv(a.f17k)
-        lab = L.labels_fitzpatrick17k(raw)
+        full = L.labels_fitzpatrick17k(raw)
+        lab = L.apply_f17k_exclusions(full, "primary")
         lab.to_csv(a.out / "fitzpatrick17k_labels.csv", index=False)
+        orig = L.apply_f17k_exclusions(full.assign(malignant=full["malignant_orig"]), "original_labels")
+        orig.to_csv(a.out / "fitzpatrick17k_labels_original.csv", index=False)
         log_step("make_labels", "fitzpatrick17k", len(raw), len(lab),
-                 "three_partition_label == malignant; tone primary = Scale AI; -1 -> NA (kept for overall metrics)",
+                 "malignant = three_partition_label malignant minus actinic keratosis (primary); "
+                 "4 label-conflict cluster images excluded; tone primary = Scale AI; -1 -> NA (kept for overall metrics)",
                  inputs={"metadata_sha256": sha256_file(a.f17k)},
                  extra={"tone_na_scale": int(lab["tone_scale"].isna().sum()),
                         "tone_na_centaur": int(lab["tone_centaur"].isna().sum())})

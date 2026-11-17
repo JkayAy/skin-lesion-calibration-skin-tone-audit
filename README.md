@@ -26,3 +26,6 @@ PAD-UFES-20 v1 reuses 250 `lesion_id` values across different patients (differen
 
 ## Data note 2 (16 Nov 2026)
 PAD-UFES-20 contains 16 pairs of identical images (15 byte-identical, 1 pixel-identical) filed for the same patient under two lesion IDs; 7 pairs disagree on malignant vs non-malignant. Rule fixed before any model result: both copies of conflicting pairs are excluded; for agreeing pairs the later filename is excluded. List: `data_fixes/pad_identical_image_exclusions.csv` (23 images). Result: 2,275 images, 1,879 lesions, 826 malignant. No identical or near-duplicate images were found between PAD-UFES-20 and DDI.
+
+## Data note 3 (17 Nov 2026)
+Fitzpatrick17k: all 16,577 images present, MD5 matches filenames. Fitzpatrick17k's three_partition_label counts actinic keratosis (175 images) as malignant; PAD-UFES-20 and DDI do not. Primary analysis recodes it non-malignant (`malignant`); the dataset's own labelling is kept as `malignant_orig` for a sensitivity analysis. Near-duplicate clusters with conflicting malignant labels are excluded (`data_fixes/f17k_label_conflict_exclusions.csv`: 4 images primary, 6 original). Leakage checks: PAD-UFES-20 vs Fitzpatrick17k 0 confirmed (61 candidates); DDI vs Fitzpatrick17k 0 confirmed (3 candidates).

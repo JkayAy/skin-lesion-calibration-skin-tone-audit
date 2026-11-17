@@ -1,0 +1,11 @@
+image_id,cluster_id,labelling,diagnosis,reason
+027380dfd609fa5720c1eaf30f77c776,027380dfd609fa5720c1eaf30f77c776,original_labels,lentigo maligna,near-duplicate cluster with conflicting malignant labels; truth unknown; excluded from all metrics
+f127b9f646310b22a64242891ebed64d,027380dfd609fa5720c1eaf30f77c776,original_labels,lichen planus,near-duplicate cluster with conflicting malignant labels; truth unknown; excluded from all metrics
+093fcc49c98d314303ba07aa0d6c1348,093fcc49c98d314303ba07aa0d6c1348,original_labels,actinic keratosis,near-duplicate cluster with conflicting malignant labels; truth unknown; excluded from all metrics
+246543db353657970f936168b06b31ea,093fcc49c98d314303ba07aa0d6c1348,original_labels,porokeratosis actinic,near-duplicate cluster with conflicting malignant labels; truth unknown; excluded from all metrics
+270a217e6e961cf405a4ad46a110ff69,270a217e6e961cf405a4ad46a110ff69,original_labels,superficial spreading melanoma ssm,near-duplicate cluster with conflicting malignant labels; truth unknown; excluded from all metrics
+751620a206321ba30fc9fc6fce396ede,270a217e6e961cf405a4ad46a110ff69,original_labels,striae,near-duplicate cluster with conflicting malignant labels; truth unknown; excluded from all metrics
+027380dfd609fa5720c1eaf30f77c776,027380dfd609fa5720c1eaf30f77c776,primary,lentigo maligna,near-duplicate cluster with conflicting malignant labels; truth unknown; excluded from all metrics
+f127b9f646310b22a64242891ebed64d,027380dfd609fa5720c1eaf30f77c776,primary,lichen planus,near-duplicate cluster with conflicting malignant labels; truth unknown; excluded from all metrics
+270a217e6e961cf405a4ad46a110ff69,270a217e6e961cf405a4ad46a110ff69,primary,superficial spreading melanoma ssm,near-duplicate cluster with conflicting malignant labels; truth unknown; excluded from all metrics
+751620a206321ba30fc9fc6fce396ede,270a217e6e961cf405a4ad46a110ff69,primary,striae,near-duplicate cluster with conflicting malignant labels; truth unknown; excluded from all metrics
