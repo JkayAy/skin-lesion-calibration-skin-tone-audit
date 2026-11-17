@@ -1,11 +1,11 @@
-# Paper 4: Pre-registration note (DRAFT v1.0-draft, revised 16 Nov 2026)
+# Paper 4: Pre-registration note (DRAFT v1.0-draft, revised 17 Nov 2026)
 
-Status: DRAFT. Not frozen. Freeze target: 30 Nov 2026, after author review and countersignature. Nothing may be run on test data before freezing. Items marked UNVERIFIED have not been checked against a primary source. The analysis plan (`claude/paper4_analysis_plan_DRAFT_v0.1.md`, v0.4) is frozen together with this note. The repo copy of this note is `prereg/preregistration_note.md`; at freeze its SHA-256 is stored in `prereg/NOTE_SHA256` and the commit is tagged `prereg-v1.0`.
+Status: DRAFT. Not frozen. Freeze target: 30 Nov 2026, after author review and countersignature. Nothing may be run on test data before freezing. Items marked UNVERIFIED have not been checked against a primary source. The analysis plan (`claude/paper4_analysis_plan_DRAFT_v0.1.md`, v0.5; repo copy `prereg/analysis_plan.md`) is frozen together with this note. The repo copy of this note is `prereg/preregistration_note.md`; at freeze its SHA-256 is stored in `prereg/NOTE_SHA256` and the commit is tagged `prereg-v1.0`.
 
 Working title (kept as originally set): Skin-tone fairness and calibration in skin lesion classification
 Submit by: 28 Feb 2027 (moves if the hostile-reviewer check is not passed; the reason is then recorded)
 
-Housekeeping (from the project decisions of 6 Nov 2026): own repo, own folder, own run IDs (P4-YYYYMMDD-NNN), no code, checkpoints or results shared with other papers; this paper has its own chat. Repo: github.com/JkayAy/skin-lesion-calibration-skin-tone-audit (private, created 14 Nov 2026; commits 746d360, cc48f97, a3fbaf5, 4735dcf on 16 Nov). Code licence: Apache-2.0 (decided 15 Nov 2026). It covers our own code only; it does not change the licences of the datasets, and no data or model weights trained on non-commercial data are redistributed.
+Housekeeping (from the project decisions of 6 Nov 2026): own repo, own folder, own run IDs (P4-YYYYMMDD-NNN), no code, checkpoints or results shared with other papers; this paper has its own chat. Repo: github.com/JkayAy/skin-lesion-calibration-skin-tone-audit (private, created 14 Nov 2026; commits 746d360 to a50aff0 on 16 Nov, 1648a18 on 17 Nov). Code licence: Apache-2.0 (decided 15 Nov 2026). It covers our own code only; it does not change the licences of the datasets, and no data or model weights trained on non-commercial data are redistributed.
 
 Design constraint (author, 14 Nov 2026): this is an independent, fully automated study. No dermatologist, third-party annotator or paid coder is used, and no human adjudication or hand-coded sample is needed to pass review. Every label comes from a public dataset or is computed by a documented, reproducible script. "External test" means a public dataset from a different institution run through our own scripts; nobody else codes or labels anything. The limitation is stated in the paper.
 
@@ -20,7 +20,7 @@ Design constraint (author, 14 Nov 2026): this is an independent, fully automated
 - Primary skin-tone label: Fitzpatrick17k Scale AI labels (fitzpatrick_scale). Centaur labels and the agreement-only subset are H3 sensitivity analyses. Chosen before any model result, because it gives the largest dark-tone malignant sample (208) and is fixed in advance.
 - Groups compared: Fitzpatrick I-II versus V-VI; III-IV always reported. Power level 80%, two-sided 5%.
 - Pilot AUROC floor: 0.65 on a PAD-UFES-20 validation split. A low floor, only to stop a near-chance model being used to interpret calibration; not a performance target.
-- Label mapping, PAD-UFES-20: malignant = BCC, SCC, MEL. Actinic keratosis (ACK) is non-malignant, with a sensitivity analysis counting ACK as malignant. DDI: malignant flag as supplied. Fitzpatrick17k: three_partition_label "malignant" (includes cutaneous lymphomas and other non-melanoma classes; stated as a limitation).
+- Label mapping, PAD-UFES-20: malignant = BCC, SCC, MEL. Actinic keratosis (ACK) is non-malignant, with a sensitivity analysis counting ACK as malignant. DDI: malignant flag as supplied. Fitzpatrick17k: three_partition_label "malignant" (includes cutaneous lymphomas, Kaposi sarcoma and other non-melanoma classes; stated as a limitation), amended 17 Nov 2026 to recode actinic keratosis as non-malignant (see below).
 - Null-result rule (fixed now, before any run): a gap smaller than the minimum detectable gap for a test set cannot be excluded by that test set, and is reported as "not detectable", never as "no difference".
 - Code licence: Apache-2.0.
 - Smallest gap of practical interest (a design choice, not a clinical standard): 10 percentage points of sensitivity; 0.2 in calibration slope. A statistically detectable difference smaller than this is reported as detectable but of uncertain relevance.
@@ -41,6 +41,13 @@ Design constraint (author, 14 Nov 2026): this is an independent, fully automated
 16 Nov 2026 (author agreed to my recommendation, "Yes agree with recommendation"):
 - PAD-UFES-20 identical-copy rule: 16 pairs of identical images are filed for the same patient under two lesion IDs (found by the near-duplicate check; none across patients). 7 pairs conflict on malignant versus non-malignant (for example PAT_202_307_424 is BCC and its identical copy PAT_202_308_721 is ACK): both copies excluded. 9 pairs agree: the later filename is excluded. 23 images in total, listed in `data_fixes/pad_identical_image_exclusions.csv`. After exclusion: 2,275 images, 1,879 lesions, 826 malignant; no patient lost. One possible explanation is a photograph showing two neighbouring lesions, each with its own record; the study cannot tell, so conflicting copies are removed rather than adjudicated. Reported in the paper as a data-quality finding.
 - PAD-UFES-20 versus DDI: no confirmed near-duplicates (2 candidates, cosine 0.27). No training-test leakage between these two sets.
+
+17 Nov 2026 (Fitzpatrick17k images downloaded via the authors' request form and checked; author said "Go with recommendations"):
+- Images: all 16,577 present (fitzpatrick17k.zip, 1.42 GB), each file's MD5 equals its filename, all readable. Images stay on the author's machine.
+- Actinic keratosis recode: Fitzpatrick17k's three_partition_label counts actinic keratosis (175 images; 105 / 51 / 12 in I-II / III-IV / V-VI by Scale AI) as malignant, whereas PAD-UFES-20 and DDI treat it as non-malignant. Primary analysis recodes it non-malignant so all three datasets share one definition. The dataset's own labelling is kept (`malignant_orig`) and reported as a sensitivity analysis, paired with the PAD-UFES-20 ACK-as-malignant analysis.
+- Label-conflict clusters: near-duplicate clusters whose members carry conflicting malignant labels are excluded from all metrics (truth unknown), mirroring the PAD-UFES-20 rule: 4 images (2 clusters) under the primary labelling, 6 images (3 clusters) under the original labelling. Listed in `data_fixes/f17k_label_conflict_exclusions.csv`.
+- Within-set near-duplicates: 439 candidates, 192 confirmed pairs, 16,387 clusters (largest 3 images). Under the conflicting-tone rule 47 clusters (96 images) leave the Scale AI tone comparisons and 17 clusters (35 images) the Centaur ones.
+- Leakage: PAD-UFES-20 vs Fitzpatrick17k 61 candidates, 0 confirmed (highest cosine 0.77); DDI vs Fitzpatrick17k 3 candidates, 0 confirmed (cosine about 0.2). No training images in either test set; the two test sets are independent.
 
 16 Nov 2026: HAM10000 version and citation confirmed from a screenshot of the dataset page sent by the author (section 4).
 
@@ -107,11 +114,11 @@ Splits and leakage: see the analysis plan (sections 3 to 5).
 
 Malignant cases by tone group (I-II / III-IV / V-VI), before deduplication:
 - DDI: 49 / 74 / 48 (of 208 / 241 / 207 images). After deduplication slightly fewer independent clusters (section 0).
-- Fitzpatrick17k, Scale AI labels (primary): 1,195 / 757 / 208. Centaur labels: 1,403 / 569 / 126. Agreement-only subset: 1,052 / 396 / 98.
+- Fitzpatrick17k, primary labelling (actinic keratosis non-malignant), Scale AI tone labels (primary): 1,090 / 706 / 196; after the label-conflict exclusion 1,088 / 706 / 196. Centaur: 1,284 / 526 / 119. Agreement-only: 959 / 369 / 91. Original labelling (sensitivity analysis): Scale AI 1,195 / 757 / 208; Centaur 1,403 / 569 / 126; agreement-only 1,052 / 396 / 98. The conflicting-tone rule removes a few more images per scheme; exact final counts come from the scripts.
 - PAD-UFES-20 (training, after exclusions): 826 malignant lesions of 1,879 (lesion = patient_id + lesion_id); 10 lesions at V-VI, 4 malignant.
 Malignant prevalence differs by dataset (PAD about 44%, DDI about 26%, Fitzpatrick17k about 14%) and by group within Fitzpatrick17k (about 15% in I-II versus about 10% in V-VI).
 
-Minimum detectable sensitivity gap (two-sided 5%, 80% power, normal approximation, assumed sensitivity 0.85 in I-II; an assumption, not a result): DDI alone about 24.5 points; Fitzpatrick17k Scale AI about 9; Centaur about 11.5; agreement-only about 13.5. Optimistic floors: Fitzpatrick17k has no patient IDs, so effective sample size is smaller. The final analysis uses bootstrap intervals and the simulation check (analysis plan, section 9). The Centaur and agreement-only floors are above the 10-point gap of practical interest, so those analyses can only confirm larger gaps.
+Minimum detectable sensitivity gap (two-sided 5%, 80% power, normal approximation, assumed sensitivity 0.85 in I-II; an assumption, not a result): DDI alone about 24.5 points; Fitzpatrick17k Scale AI about 9 (9.1 with the primary labelling); Centaur about 11.7; agreement-only about 13.7 (recomputed 17 Nov). Optimistic floors: Fitzpatrick17k has no patient IDs, so effective sample size is smaller. The final analysis uses bootstrap intervals and the simulation check (analysis plan, section 9). The Centaur and agreement-only floors are above the 10-point gap of practical interest, so those analyses can only confirm larger gaps.
 
 ## 5. Design
 
@@ -139,28 +146,29 @@ Simulation check of the detectability claim (analysis plan, section 9): inject k
 Primary comparisons are H1 and H2 only. Everything else is labelled exploratory.
 
 ## 7. Failure modes to log (seed of a hazard log)
-Over-confident scores on dark skin; operating point transfer failure; skin-tone label error (the two Fitzpatrick17k labelers agree exactly on only 47.9% of images; DDI labels one duplicated image with two different tone groups); diagnosis label conflicts on identical images (7 pairs in PAD-UFES-20); duplicate leakage between training and external sets; modality shift mistaken for tone effect; tone label required at inference; training set skewed to light tones; prevalence shift between sites mistaken for miscalibration; dataset ID errors (lesion IDs reused across patients) breaking the grouping unit, detected by pinned count tests.
+Over-confident scores on dark skin; operating point transfer failure; skin-tone label error (the two Fitzpatrick17k labelers agree exactly on only 47.9% of images; DDI labels one duplicated image with two different tone groups); diagnosis label conflicts on identical images (7 pairs in PAD-UFES-20; 2 to 3 clusters in Fitzpatrick17k); inconsistent label definitions across datasets (actinic keratosis malignant in Fitzpatrick17k only), detected by comparing class mappings before evaluation; duplicate leakage between training and external sets; modality shift mistaken for tone effect; tone label required at inference; training set skewed to light tones; prevalence shift between sites mistaken for miscalibration; dataset ID errors (lesion IDs reused across patients) breaking the grouping unit, detected by pinned count tests.
 
 ## 8. Most likely hostile-reviewer objections (first pass)
 1. Calibration by skin tone is already published (answer: section 1).
 2. Modality shift confound (section 5).
 3. Subgroups too small for any conclusion (answer: detectability analysis makes this the finding; null-result rule fixed in advance).
-4. Noisy skin-tone and diagnosis labels, and no clinician validation (answer: H3; biopsy-confirmed DDI and PAD-UFES-20; conflicting identical copies removed by a pre-set rule; limitation stated).
+4. Noisy skin-tone and diagnosis labels, and no clinician validation (answer: H3; biopsy-confirmed DDI and PAD-UFES-20; conflicting identical copies removed by pre-set rules; one malignancy definition across datasets, with the original Fitzpatrick17k labelling as a sensitivity analysis; limitation stated).
 5. Single-site external sets and a single-site training set.
 6. Per-group recalibration needs a tone label at deployment (exploratory only).
 7. Training set has almost no dark-skin lesions (stated openly, section 5).
 8. The primary tone label was chosen for sample size (answer: fixed before any model result, alternatives reported).
 9. Overlap with Shah et al. 2025 (answer: section 1).
-10. Duplicates and missing patient IDs make intervals too narrow or leak test data into training (answer: near-duplicate checks within and across sets with fixed thresholds; PAD vs DDI clean; cluster bootstrap; conflicting-tone rule; DDI replication).
+10. Duplicates and missing patient IDs make intervals too narrow or leak test data into training (answer: near-duplicate checks within and across sets with fixed thresholds; PAD vs DDI and PAD vs Fitzpatrick17k clean; cluster bootstrap; conflicting-tone rule; DDI replication).
 11. Two primary hypotheses tested without multiplicity correction (answer: stated openly; everything else exploratory).
 
 ## 9. Venue
 Two candidates to be chosen after checking scope, indexing, fees, time to first decision and preprint policy from each journal's own pages. None recommended yet. The one open-access payment is reserved for Paper 3.
 
 ## 10. Timeline to protect 28 Feb 2027
+- Done 17 Nov: Fitzpatrick17k images checked and deduplicated; all Arm A leakage checks clean; actinic keratosis recode and label-conflict exclusions applied (24 tests pass).
 - Done 16 Nov: repo scaffold and tests (23 pass), NDRS figure verified, HAM10000 version and citation confirmed, DDI and PAD-UFES-20 images checked and deduplicated, PAD vs DDI leakage check clean, PAD identical-copy exclusions applied.
 - By 30 Nov: author reads this note and the analysis plan in full, countersigns; freeze (tag `prereg-v1.0`, note hash stored).
-- Dec: Fitzpatrick17k images and its duplicate checks (including PAD vs Fitzpatrick17k leakage), pilot on validation only, baseline training (see 02_compute_notes.md for GPU time).
+- Dec: HAM10000 images and their checks (Arm B), pilot on validation only, baseline training (see 02_compute_notes.md for GPU time).
 - Jan: external evaluation, calibration and detectability analyses, simulation check, label sensitivity.
 - First half of Feb: draft, tables and figures from logged runs, model card.
 - 15-22 Feb: hostile-reviewer check (the quality gate).
