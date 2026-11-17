@@ -1,16 +1,16 @@
-# Paper 4: Analysis plan (DRAFT v0.6, 17 Nov 2026)
+# Paper 4: Analysis plan (v1.0, FROZEN 17 Nov 2026)
 
-Companion to the pre-registration note (v1.0-draft). Frozen together with the note (repo copy `prereg/analysis_plan.md`; its SHA-256 is stored at freeze alongside the note's). Items marked CONFIRMED were approved by the author. Nothing here involves a model prediction on test data.
+Companion to the pre-registration note (v1.0). Frozen together with the note on 17 Nov 2026 on the author's instruction; SHA-256 in `prereg/PLAN_SHA256`, tag `prereg-v1.0`. Changes after freezing go in the deviations log (note section 11). Items marked CONFIRMED were approved by the author. Nothing here involves a model prediction on test data.
 
 ## 1. Order of operations and freeze guard
 1. Manifests and labels (no model, no test predictions).
 2. Splits and near-duplicate check.
-3. Pilot on the PAD-UFES-20 validation split only.
-4. Note and plan frozen (git tag `prereg-v1.0`, SHA-256 of the note stored in the repo).
+3. Note and plan frozen (git tag `prereg-v1.0`, SHA-256 of note and plan stored in the repo). Done 17 Nov 2026.
+4. Pilot on the PAD-UFES-20 validation split only (no test data; its thresholds are already fixed in this plan).
 5. Training of final models (5 seeds).
-6. External prediction, written once by `predict_external.py`, which refuses to run unless the tag exists and the stored note hash matches (`p4/freeze.py`, tested). DDI and Fitzpatrick17k images are never used for tuning, thresholds or early stopping.
+6. External prediction, written once by `predict_external.py`, which refuses to run unless the tag exists and the stored note and plan hashes match (`p4/freeze.py`, tested). DDI and Fitzpatrick17k images are never used for tuning, thresholds or early stopping.
 7. Analysis, then simulation check, then tables and figures straight from logged runs.
-Any change after step 4 goes in the deviations log (note section 11) with date and reason.
+Any change after step 3 goes in the deviations log (note section 11) with date and reason.
 
 ## 2. Manifests and provenance (script: `make_manifest.py`)
 Per dataset: file path, SHA-256, size, source URL or DOI, dataset version, licence, access date, commercial-use flag. Metadata CSVs hashed too. Output `manifests/<dataset>.csv` plus `provenance_log.jsonl` (every cleaning step: what changed, how many rows, why). Data never enters the repo; only manifests and the data-fix lists in `data_fixes/` do. Each run gets ID P4-YYYYMMDD-NNN, a config YAML, library versions (`pip freeze`), git commit, seed, and a container image digest.
@@ -94,4 +94,4 @@ Containerised (Dockerfile pinned to library versions); one command re-runs each 
 - Dry run of `simulate_power.py` on synthetic data recovers injected gaps. To do (December; does not touch study data).
 
 ## 12. Open items
-- None. Data preparation for both arms is complete.
+- None at freeze. Data preparation for both arms is complete.

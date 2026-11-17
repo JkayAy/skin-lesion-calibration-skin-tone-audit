@@ -1,6 +1,6 @@
-# Paper 4: Pre-registration note (DRAFT v1.0-draft, revised 17 Nov 2026)
+# Paper 4: Pre-registration note (v1.0, FROZEN 17 Nov 2026)
 
-Status: DRAFT. Not frozen. Freeze target: 30 Nov 2026, after author review and countersignature. Nothing may be run on test data before freezing. Items marked UNVERIFIED have not been checked against a primary source. The analysis plan (`claude/paper4_analysis_plan_DRAFT_v0.1.md`, v0.6; repo copy `prereg/analysis_plan.md`) is frozen together with this note. The repo copy of this note is `prereg/preregistration_note.md`; at freeze its SHA-256 is stored in `prereg/NOTE_SHA256` and the commit is tagged `prereg-v1.0`.
+Status: FROZEN. Freeze instructed by the author, Ayodele Kolawole, on 17 Nov 2026 ("Freeze"), ahead of the 30 Nov target. This file and `prereg/analysis_plan.md` are hashed in `prereg/NOTE_SHA256` and `prereg/PLAN_SHA256`; the commit is tagged `prereg-v1.0`. Any later change is recorded in section 11 (deviations log) with date and reason; this file is not edited after freezing except through that log in a new version. Items marked UNVERIFIED have not been checked against a primary source. The analysis plan (`claude/paper4_analysis_plan_DRAFT_v0.1.md`, v1.0; repo copy `prereg/analysis_plan.md`) is frozen together with this note.
 
 Working title (kept as originally set): Skin-tone fairness and calibration in skin lesion classification
 Submit by: 28 Feb 2027 (moves if the hostile-reviewer check is not passed; the reason is then recorded)
@@ -58,7 +58,7 @@ Design constraint (author, 14 Nov 2026): this is an independent, fully automated
 
 16 Nov 2026: HAM10000 version and citation confirmed from a screenshot of the dataset page sent by the author (section 4).
 
-Open: none. All decision items and pre-freeze checks are closed; what remains is author review and countersignature on 30 Nov.
+Open: none. All decision items and pre-freeze checks were closed before the freeze.
 
 ## 1. Novelty check (14 Nov 2026)
 
@@ -175,8 +175,8 @@ Two candidates to be chosen after checking scope, indexing, fees, time to first 
 - Done 17 Nov: HAM10000 images checked, akiec rule and lesion merge applied, all cross-dataset leakage checks clean (27 tests pass).
 - Done 17 Nov: Fitzpatrick17k images checked and deduplicated; all Arm A leakage checks clean; actinic keratosis recode and label-conflict exclusions applied (24 tests pass).
 - Done 16 Nov: repo scaffold and tests (23 pass), NDRS figure verified, HAM10000 version and citation confirmed, DDI and PAD-UFES-20 images checked and deduplicated, PAD vs DDI leakage check clean, PAD identical-copy exclusions applied.
-- By 30 Nov: author reads this note and the analysis plan in full, countersigns; freeze (tag `prereg-v1.0`, note hash stored).
-- Dec: pilot on validation only, baseline training (see 02_compute_notes.md for GPU time).
+- 17 Nov: frozen (tag `prereg-v1.0`), 13 days ahead of the 30 Nov target.
+- Dec: pilot on the PAD-UFES-20 validation split only (allowed after freezing; it touches no test data), baseline training (see 02_compute_notes.md for GPU time).
 - Jan: external evaluation, calibration and detectability analyses, simulation check, label sensitivity.
 - First half of Feb: draft, tables and figures from logged runs, model card.
 - 15-22 Feb: hostile-reviewer check (the quality gate).

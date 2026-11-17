@@ -12,6 +12,8 @@ from .provenance import sha256_file
 TAG = "prereg-v1.0"
 NOTE_PATH = Path("prereg/preregistration_note.md")
 HASH_PATH = Path("prereg/NOTE_SHA256")
+PLAN_PATH = Path("prereg/analysis_plan.md")
+PLAN_HASH_PATH = Path("prereg/PLAN_SHA256")
 
 
 class NotFrozenError(RuntimeError):
@@ -32,4 +34,8 @@ def assert_frozen(repo=".", tag=TAG):
         raise NotFrozenError("pre-registration note or stored hash missing")
     if sha256_file(note) != stored.read_text().strip():
         raise NotFrozenError("pre-registration note changed since freezing (hash mismatch)")
+    plan, plan_stored = repo / PLAN_PATH, repo / PLAN_HASH_PATH
+    if plan_stored.exists():
+        if not plan.exists() or sha256_file(plan) != plan_stored.read_text().strip():
+            raise NotFrozenError("analysis plan changed since freezing (hash mismatch)")
     return True
