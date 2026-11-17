@@ -1,6 +1,6 @@
 # Paper 4: Pre-registration note (DRAFT v1.0-draft, revised 17 Nov 2026)
 
-Status: DRAFT. Not frozen. Freeze target: 30 Nov 2026, after author review and countersignature. Nothing may be run on test data before freezing. Items marked UNVERIFIED have not been checked against a primary source. The analysis plan (`claude/paper4_analysis_plan_DRAFT_v0.1.md`, v0.5; repo copy `prereg/analysis_plan.md`) is frozen together with this note. The repo copy of this note is `prereg/preregistration_note.md`; at freeze its SHA-256 is stored in `prereg/NOTE_SHA256` and the commit is tagged `prereg-v1.0`.
+Status: DRAFT. Not frozen. Freeze target: 30 Nov 2026, after author review and countersignature. Nothing may be run on test data before freezing. Items marked UNVERIFIED have not been checked against a primary source. The analysis plan (`claude/paper4_analysis_plan_DRAFT_v0.1.md`, v0.6; repo copy `prereg/analysis_plan.md`) is frozen together with this note. The repo copy of this note is `prereg/preregistration_note.md`; at freeze its SHA-256 is stored in `prereg/NOTE_SHA256` and the commit is tagged `prereg-v1.0`.
 
 Working title (kept as originally set): Skin-tone fairness and calibration in skin lesion classification
 Submit by: 28 Feb 2027 (moves if the hostile-reviewer check is not passed; the reason is then recorded)

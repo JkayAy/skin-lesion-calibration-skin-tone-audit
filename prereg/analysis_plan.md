@@ -20,7 +20,7 @@ Per dataset: file path, SHA-256, size, source URL or DOI, dataset version, licen
 - HAM10000: V4 (citation in note section 4); HAM10000_images_part_1.zip and part_2.zip, 10,015 JPEGs, all matching HAM10000_metadata and readable (17 Nov).
 
 ## 3. Labels (script: `make_labels.py`)
-One labels file per dataset using the mapping in note section 0. Unit tests (24, all passing) reproduce these counts exactly:
+One labels file per dataset using the mapping in note section 0. Unit tests (27, all passing) reproduce these counts exactly:
 - DDI malignant 49 / 74 / 48 (I-II / III-IV / V-VI).
 - Fitzpatrick17k primary labelling (actinic keratosis non-malignant): Scale AI 1,090 / 706 / 196, Centaur 1,284 / 526 / 119, agreement-only 959 / 369 / 91. Original labelling (`malignant_orig`): 1,195 / 757 / 208; 1,403 / 569 / 126; 1,052 / 396 / 98.
 - HAM10000 (Arm B, primary mapping): 9,688 images, 7,241 lesions, 1,627 malignant images (941 malignant lesions); akiec-as-malignant sensitivity: 10,015 images, 1,954 malignant.
