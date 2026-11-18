@@ -54,3 +54,13 @@ Companion to the frozen pre-registration (tag `prereg-v1.0`, commit c338085; not
 - Timing: after the main analysis; before any ITA value was computed.
 - Approval: author, 18 Nov 2026 ("Ok go ahead").
 - Result (18 Nov 2026): gate failed on both test sets. Fitzpatrick17k vs Scale AI: linear-weighted kappa 0.303 (unweighted 0.254; 15,844 images compared; 204 excluded). DDI vs DDI labels: 0.228 (0.192; 653 compared; 3 excluded). ITA-based tone gaps are therefore reported as uninformative and were not computed.
+
+## Addition 7 (18 Nov 2026): post hoc analyses requested by the internal hostile review
+
+- Not a change to any pre-registered analysis or result; additional exploratory reporting, labelled post hoc in the paper.
+- Why: the internal review (quality gate) raised four objections that existing outputs could not answer: H3 may reflect group composition rather than labelling (objection 1); intercept and ECE shifts may track prevalence (3); 24 H3 shifts without multiplicity control (4); sensitivity gaps measured at a poorly transferring threshold (5). The protocol also promised "results across the full threshold range", which had not been produced.
+- Added (commits 63c6d1c, eb25b87):
+  - `scripts/h3_followup.py`: group composition per skin-tone scheme; the V-VI minus I-II difference in logit prevalence, and the intercept shift minus the prevalence shift, paired on the h3_shift resamples; Holm adjustment across the 24 H3 shifts from two-sided bootstrap p-values on the saved replicates (minimum attainable p about 0.001 with 2,000 resamples, so the minimum Holm-adjusted p is about 0.024).
+  - `scripts/threshold_sweep.py`: sensitivity gap at overall test-set sensitivities 0.50-0.95, with each seed's threshold set on the test set (an oracle operating point, used only to test whether the gap depends on the threshold); 1,000-resample cluster bootstrap, RNG stream (20261121, b).
+- Timing: after all pre-registered results were known.
+- Approval: author, 18 Nov 2026 ("Go" to the review work list).
