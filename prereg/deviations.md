@@ -53,3 +53,4 @@ Companion to the frozen pre-registration (tag `prereg-v1.0`, commit c338085; not
 - Known limitations, stated in advance: backgrounds, clothing, lighting and white balance in clinical photographs; YCbCr skin maps were developed on face images.
 - Timing: after the main analysis; before any ITA value was computed.
 - Approval: author, 18 Nov 2026 ("Ok go ahead").
+- Result (18 Nov 2026): gate failed on both test sets. Fitzpatrick17k vs Scale AI: linear-weighted kappa 0.303 (unweighted 0.254; 15,844 images compared; 204 excluded). DDI vs DDI labels: 0.228 (0.192; 653 compared; 3 excluded). ITA-based tone gaps are therefore reported as uninformative and were not computed.
