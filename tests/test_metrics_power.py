@@ -114,7 +114,7 @@ def test_power_seeds_chunking_is_deterministic_and_null_is_calibrated():
     whole = P_.power_curve_seeds(y, P, g, c, thrs, gaps=(0,), n_rep=6, n_boot=100, seed=2)
     a = P_.power_curve_seeds(y, P, g, c, thrs, gaps=(0,), n_boot=100, seed=2, reps=range(0, 3))
     b = P_.power_curve_seeds(y, P, g, c, thrs, gaps=(0,), n_boot=100, seed=2, reps=range(3, 6))
-    assert whole[0] == (a[0][0] + b[0][0], 6)
+    assert whole[0] == (a[0][0] + b[0][0], 6, 6)
     null = P_.power_curve_seeds(y, P, g, c, thrs, gaps=(0, 15), n_rep=120, n_boot=200, seed=4)
     assert null[0][0] / 120 < 0.15 and null[15][0] / 120 > null[0][0] / 120
 
@@ -131,3 +131,17 @@ def test_fast_sensitivity_bootstrap_matches_reference_exactly():
     fast = M.bootstrap_sensitivity_difference_fast(y, P, g, c, thr, n_boot=200, seed=9)
     assert abs(ref[0] - fast[0]) < 1e-12
     assert np.allclose(ref[3], fast[3], atol=1e-12)
+
+
+def test_power_seeds_counts_infeasible_replicates():
+    """Deviation 5: a gap larger than the V-VI sensitivity cannot be injected; such
+    replicates are counted as infeasible instead of raising."""
+    rng = np.random.default_rng(1)
+    n = 400
+    y = (rng.random(n) < 0.3).astype(int)
+    g = np.where(rng.random(n) < 0.5, "I-II", "V-VI").astype(object)
+    c = np.arange(n)
+    P = np.stack([np.where(y == 1, rng.random(n) * 0.6, rng.random(n) * 0.4)])   # sensitivity ~1/6 at 0.5
+    out = P_.power_curve_seeds(y, P, g, c, [0.5], gaps=(0, 20), n_rep=10, n_boot=50, seed=0)
+    assert out[0][1:] == (10, 10)
+    assert out[20][2] == 10 and out[20][1] < 10

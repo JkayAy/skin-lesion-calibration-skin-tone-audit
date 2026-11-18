@@ -120,7 +120,9 @@ def power_curve_seeds(y, P, groups, clusters, thrs, gaps=GAPS, n_rep=1000, n_boo
     stream (seed, d, r), so results do not depend on how the work is chunked.
 
     reps: optional iterable of replicate indices to run (for chunked runs).
-    Returns dict gap -> (n_excluded, n_run).
+    Deviation 5: a replicate in which some seed has too few V-VI positives above its
+    threshold to remove d points is counted as infeasible and skipped.
+    Returns dict gap -> (n_excluded, n_feasible, n_run).
     """
     y = np.asarray(y)
     P = np.atleast_2d(np.asarray(P, dtype=float))
@@ -135,7 +137,7 @@ def power_curve_seeds(y, P, groups, clusters, thrs, gaps=GAPS, n_rep=1000, n_boo
     rep_ids = range(n_rep) if reps is None else reps
     out = {}
     for d in gaps:
-        excl = n = 0
+        excl = feas = n = 0
         for r in rep_ids:
             rng = np.random.default_rng([seed, int(d), int(r)])
             parts, gl, cl = [], [], []
@@ -147,10 +149,14 @@ def power_curve_seeds(y, P, groups, clusters, thrs, gaps=GAPS, n_rep=1000, n_boo
                     cl += [f"{g}_{k}"] * len(members[ci])
             idx = np.concatenate(parts)
             yy, gg, cc = y[idx], np.array(gl, dtype=object), np.array(cl)
-            PP = np.stack([inject_gap(yy, P[s, idx], gg, T[s], d, rng, g1=g1) for s in range(P.shape[0])])
+            n += 1
+            try:
+                PP = np.stack([inject_gap(yy, P[s, idx], gg, T[s], d, rng, g1=g1) for s in range(P.shape[0])])
+            except ValueError:          # deviation 5: gap not constructible in this replicate
+                continue
+            feas += 1
             _, lo, hi, _ = bootstrap_sensitivity_difference_fast(yy, PP, gg, cc, T, g1=g1, g0=g0, n_boot=n_boot,
                                                                  seed=int(rng.integers(1 << 31)))
             excl += (lo > 0) or (hi < 0)
-            n += 1
-        out[d] = (excl, n)
+        out[d] = (excl, feas, n)
     return out

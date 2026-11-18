@@ -81,7 +81,7 @@ def main(argv=None):
     if state is None:
         state = {"arm": a.arm, "dataset": a.dataset, "tone_col": a.tone_col, "n_rep": N_REP, "n_boot": N_BOOT,
                  "seed": SEED, "gaps": list(GAPS), "inputs_sha256": inputs, "data": info,
-                 "counts": {str(d): [0, 0] for d in GAPS}, "done": False,
+                 "counts": {str(d): [0, 0, 0] for d in GAPS}, "done": False,
                  "design": "deviation 1 (pooled-cluster null) + seed-averaged clarification (a), 18 Nov 2026"}
     elif state["inputs_sha256"] != inputs:
         raise SystemExit("inputs changed since this simulation started")
@@ -91,27 +91,38 @@ def main(argv=None):
     a.out.parent.mkdir(parents=True, exist_ok=True)
 
     for d in GAPS:
-        exc, n = state["counts"][str(d)]
+        c = state["counts"][str(d)]
+        exc, feas, n = (c[0], c[1], c[1]) if len(c) == 2 else c   # older files: no infeasible replicates
         while n < N_REP:
             if a.max_seconds and time.time() - t0 > a.max_seconds:
                 a.out.write_text(json.dumps(state, indent=2))
-                left = sum(N_REP - v[1] for v in state["counts"].values())
+                left = sum(N_REP - v[-1] for v in state["counts"].values())
                 print(f"CONTINUE ({left} replicates left; gap {d}: {n}/{N_REP})")
                 return
             hi = min(N_REP, n + a.block)
             res = power_curve_seeds(y, P, groups, clusters, thr, gaps=(d,), n_boot=N_BOOT, seed=SEED,
                                     reps=range(n, hi))
-            exc, n = exc + res[d][0], hi
-            state["counts"][str(d)] = [exc, n]
+            exc, feas, n = exc + res[d][0], feas + res[d][1], hi
+            state["counts"][str(d)] = [exc, feas, n]
         a.out.write_text(json.dumps(state, indent=2))
 
-    curve = {d: state["counts"][str(d)][0] / N_REP for d in GAPS}
-    state["power"] = {str(d): v for d, v in curve.items()}
+    feas_frac, curve, power_out = {}, {}, {}
+    for d in GAPS:
+        c = state["counts"][str(d)]
+        exc, feas, n = (c[0], c[1], c[1]) if len(c) == 2 else c
+        feas_frac[d] = feas / n
+        curve[d] = exc / feas if feas else float("nan")
+        # deviation 5: power at d is not estimable when fewer than 95% of replicates are feasible
+        power_out[str(d)] = curve[d] if feas_frac[d] >= 0.95 else None
+    state["feasible_fraction"] = {str(d): v for d, v in feas_frac.items()}
+    state["power_among_feasible"] = {str(d): v for d, v in curve.items()}
+    state["power"] = power_out
+    curve = {d: v for d, v in curve.items() if feas_frac[d] >= 0.95}
     state["false_positive_rate_at_d0"] = curve[0]
     state["smallest_gap_with_80pct_power"] = smallest_detectable(curve)
     state["done"] = True
     a.out.write_text(json.dumps(state, indent=2))
-    print(json.dumps({k: state[k] for k in ("arm", "dataset", "tone_col", "power",
+    print(json.dumps({k: state[k] for k in ("arm", "dataset", "tone_col", "power", "feasible_fraction",
                                             "smallest_gap_with_80pct_power")}, indent=2))
     print("DONE")
 
