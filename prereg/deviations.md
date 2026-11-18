@@ -28,3 +28,10 @@ Companion to the frozen pre-registration (tag `prereg-v1.0`, commit c338085; not
 - Effect on results: none expected beyond the last floating-point digits.
 - Timing: after training and model selection on validation data; before any external prediction was made.
 - Approval: author, 18 Nov 2026 ("yes").
+
+## Clarification 4 (18 Nov 2026): seed handling in the simulation check
+
+- Frozen text: analysis plan section 9 says "take the real frozen-threshold predictions" without saying how the 5 seeds enter; section 8 says each metric is the mean over 5 seeds with the same resample applied to all seeds.
+- Choice: the simulation mirrors section 8. Each seed keeps its own frozen validation threshold (sensitivity 0.90); in every replicate the gap d is injected into the refilled V-VI group of each seed at that seed's threshold; the bootstrap averages sensitivity over seeds with one shared cluster resample. Everything else follows deviation 1. Implemented as `p4.power.power_curve_seeds`, with a vectorised sensitivity bootstrap (`p4.metrics.bootstrap_sensitivity_difference_fast`) tested to reproduce the reference bootstrap exactly (same RNG stream, identical replicates). Replicate r of gap d has its own RNG stream (seed 20261118, d, r), so chunked runs give the same answer. `bootstrap_group_difference` now also accepts one threshold per seed.
+- Timing: after external predictions were written; before any test-set metric or real group difference was computed.
+- Approval: author, 18 Nov 2026 ("Go with a").

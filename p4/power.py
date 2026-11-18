@@ -8,7 +8,7 @@ Works on predictions only; the real test result is never changed.
 
 import numpy as np
 
-from .metrics import bootstrap_group_difference, sensitivity_metric
+from .metrics import bootstrap_group_difference, bootstrap_sensitivity_difference_fast, sensitivity_metric
 
 GAPS = (0, 5, 10, 15, 20)
 
@@ -104,3 +104,53 @@ def power_curve_resampled(y, p, groups, clusters, thr, gaps=GAPS, n_rep=1000, n_
 def smallest_detectable(curve, power=0.80):
     ok = [d for d, v in sorted(curve.items()) if d > 0 and v >= power]
     return ok[0] if ok else None
+
+
+def power_curve_seeds(y, P, groups, clusters, thrs, gaps=GAPS, n_rep=1000, n_boot=1000, seed=0,
+                      g0="I-II", g1="V-VI", reps=None):
+    """Seed-averaged version of power_curve_resampled (clarification of 18 Nov 2026,
+    option (a)): mirrors the main analysis, which averages each metric over the
+    5 seeds, each seed with its own frozen validation threshold, and applies the
+    same cluster resample to every seed.
+
+    Each replicate: pool I-II and V-VI clusters and refill each group with its
+    observed number of clusters (true gap zero); inject the gap d into the refilled
+    V-VI group of every seed separately at that seed's threshold; run the
+    seed-averaged section 8 bootstrap. Replicate r of gap d uses its own RNG
+    stream (seed, d, r), so results do not depend on how the work is chunked.
+
+    reps: optional iterable of replicate indices to run (for chunked runs).
+    Returns dict gap -> (n_excluded, n_run).
+    """
+    y = np.asarray(y)
+    P = np.atleast_2d(np.asarray(P, dtype=float))
+    T = np.broadcast_to(np.asarray(thrs, dtype=float), (P.shape[0],))
+    groups = np.asarray(groups, dtype=object)
+    clusters = np.asarray(clusters)
+    keep = np.isin(groups, [g0, g1])
+    y, P, groups, clusters = y[keep], P[:, keep], groups[keep], clusters[keep]
+    uniq, inv = np.unique(clusters, return_inverse=True)
+    members = [np.flatnonzero(inv == i) for i in range(len(uniq))]
+    n_cl = {g: len(np.unique(clusters[groups == g])) for g in (g0, g1)}
+    rep_ids = range(n_rep) if reps is None else reps
+    out = {}
+    for d in gaps:
+        excl = n = 0
+        for r in rep_ids:
+            rng = np.random.default_rng([seed, int(d), int(r)])
+            parts, gl, cl = [], [], []
+            for g in (g0, g1):
+                pick = rng.integers(0, len(uniq), n_cl[g])
+                for k, ci in enumerate(pick):
+                    parts.append(members[ci])
+                    gl += [g] * len(members[ci])
+                    cl += [f"{g}_{k}"] * len(members[ci])
+            idx = np.concatenate(parts)
+            yy, gg, cc = y[idx], np.array(gl, dtype=object), np.array(cl)
+            PP = np.stack([inject_gap(yy, P[s, idx], gg, T[s], d, rng, g1=g1) for s in range(P.shape[0])])
+            _, lo, hi, _ = bootstrap_sensitivity_difference_fast(yy, PP, gg, cc, T, g1=g1, g0=g0, n_boot=n_boot,
+                                                                 seed=int(rng.integers(1 << 31)))
+            excl += (lo > 0) or (hi < 0)
+            n += 1
+        out[d] = (excl, n)
+    return out

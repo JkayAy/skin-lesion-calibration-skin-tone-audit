@@ -109,6 +109,7 @@ def bootstrap_group_difference(y, p, groups, clusters, thr, metric, g1="V-VI", g
     metric: function (y, p, thr) -> float.
     p_seeds: optional array (n_seeds, n_cases); the same resample is applied to all
     seeds and the metric is averaged over seeds (analysis plan section 8).
+    thr: scalar, or one frozen threshold per seed (each seed's own validation threshold).
     Returns (point estimate, 2.5th percentile, 97.5th percentile, replicate array).
     """
     y = np.asarray(y)
@@ -117,11 +118,13 @@ def bootstrap_group_difference(y, p, groups, clusters, thr, metric, g1="V-VI", g
     idx = {g: np.flatnonzero(groups == g) for g in (g0, g1)}
     ci = {g: _ClusterIndex(np.asarray(clusters)[idx[g]]) for g in (g0, g1)}
 
+    T = np.broadcast_to(np.asarray(thr, dtype=float), (P.shape[0],))  # scalar or one threshold per seed
+
     def stat(sel):
         out = {}
         for g in (g0, g1):
             ii = idx[g] if sel is None else idx[g][sel[g]]
-            out[g] = np.nanmean([metric(y[ii], P[s, ii], thr) for s in range(P.shape[0])])
+            out[g] = np.nanmean([metric(y[ii], P[s, ii], T[s]) for s in range(P.shape[0])])
         return out[g1] - out[g0]
 
     point = stat(None)
@@ -137,3 +140,45 @@ def sensitivity_metric(y, p, thr):
 
 def slope_metric(y, p, thr):
     return calibration_slope_intercept(y, p)[0]
+
+
+def bootstrap_sensitivity_difference_fast(y, p_seeds, groups, clusters, thr, g1="V-VI", g0="I-II",
+                                          n_boot=N_BOOT, seed=0):
+    """Same result as bootstrap_group_difference(..., sensitivity_metric, p_seeds=...),
+    computed from per-cluster counts instead of per-case arrays.
+
+    Draws the identical cluster indices from the identical RNG stream (group g0 then
+    g1, once per replicate), so replicates match the reference implementation exactly
+    (checked by tests). Used where the bootstrap runs millions of times (simulation).
+    """
+    y = np.asarray(y).astype(bool)
+    P = np.atleast_2d(np.asarray(p_seeds, dtype=float))
+    T = np.broadcast_to(np.asarray(thr, dtype=float), (P.shape[0],))
+    groups = np.asarray(groups, dtype=object)
+    clusters = np.asarray(clusters)
+    hit = (P >= T[:, None]) & y[None, :]                       # (S, n)
+    pos, hits, ncl = {}, {}, {}
+    for g in (g0, g1):
+        ii = np.flatnonzero(groups == g)
+        _, inv = np.unique(clusters[ii], return_inverse=True)
+        k = inv.max() + 1
+        ncl[g] = k
+        pos[g] = np.bincount(inv, weights=y[ii].astype(float), minlength=k)          # (k,)
+        hits[g] = np.stack([np.bincount(inv, weights=hit[s, ii].astype(float), minlength=k)
+                            for s in range(P.shape[0])], axis=1)                        # (k, S)
+
+    def sens(g, pick):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            if pick is None:
+                return np.nanmean(hits[g].sum(0) / pos[g].sum())
+            return np.nanmean(hits[g][pick].sum(1) / pos[g][pick].sum(1)[:, None], axis=1)
+
+    point = float(sens(g1, None) - sens(g0, None))
+    rng = np.random.default_rng(seed)
+    picks = {g0: np.empty((n_boot, ncl[g0]), np.int64), g1: np.empty((n_boot, ncl[g1]), np.int64)}
+    for b in range(n_boot):
+        for g in (g0, g1):
+            picks[g][b] = rng.integers(0, ncl[g], ncl[g])
+    reps = sens(g1, picks[g1]) - sens(g0, picks[g0])
+    lo, hi = np.nanpercentile(reps, [2.5, 97.5])
+    return point, float(lo), float(hi), reps

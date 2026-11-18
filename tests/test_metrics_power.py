@@ -5,6 +5,7 @@ import pytest
 
 from p4 import metrics as M
 from p4 import power as P
+from p4 import power as P_
 
 
 def test_ece_and_brier_perfect_and_bad():
@@ -83,3 +84,50 @@ def test_power_dry_run_resampled_recovers_gaps():
     assert curve[0] <= 0.10
     assert curve[10] > curve[0] and curve[20] >= 0.80
     print(curve)
+
+
+def test_bootstrap_per_seed_thresholds_match_single_seed():
+    rng = np.random.default_rng(0)
+    n = 400
+    y = rng.integers(0, 2, n)
+    g = np.where(rng.random(n) < 0.5, "I-II", "V-VI").astype(object)
+    c = np.arange(n)
+    p1 = np.clip(y * 0.4 + rng.random(n) * 0.6, 0, 1)
+    est_a, *_ = M.bootstrap_group_difference(y, p1, g, c, 0.5, M.sensitivity_metric, n_boot=50, seed=1)
+    est_b, *_ = M.bootstrap_group_difference(y, None, g, c, [0.5, 0.5], M.sensitivity_metric, n_boot=50, seed=1,
+                                             p_seeds=np.stack([p1, p1]))
+    assert abs(est_a - est_b) < 1e-12
+    # a seed with a different threshold changes the average
+    est_c, *_ = M.bootstrap_group_difference(y, None, g, c, [0.5, 0.9], M.sensitivity_metric, n_boot=50, seed=1,
+                                             p_seeds=np.stack([p1, p1]))
+    assert not np.isclose(est_a, est_c)
+
+
+def test_power_seeds_chunking_is_deterministic_and_null_is_calibrated():
+    rng = np.random.default_rng(5)
+    n = 900
+    y = (rng.random(n) < 0.3).astype(int)
+    g = np.where(rng.random(n) < 0.7, "I-II", "V-VI").astype(object)
+    c = np.arange(n)
+    P = np.stack([np.clip(0.55 * y + 0.5 * rng.random(n), 0, 1) for _ in range(3)])
+    thrs = [0.5, 0.52, 0.48]
+    whole = P_.power_curve_seeds(y, P, g, c, thrs, gaps=(0,), n_rep=6, n_boot=100, seed=2)
+    a = P_.power_curve_seeds(y, P, g, c, thrs, gaps=(0,), n_boot=100, seed=2, reps=range(0, 3))
+    b = P_.power_curve_seeds(y, P, g, c, thrs, gaps=(0,), n_boot=100, seed=2, reps=range(3, 6))
+    assert whole[0] == (a[0][0] + b[0][0], 6)
+    null = P_.power_curve_seeds(y, P, g, c, thrs, gaps=(0, 15), n_rep=120, n_boot=200, seed=4)
+    assert null[0][0] / 120 < 0.15 and null[15][0] / 120 > null[0][0] / 120
+
+
+def test_fast_sensitivity_bootstrap_matches_reference_exactly():
+    rng = np.random.default_rng(11)
+    n = 600
+    y = (rng.random(n) < 0.35).astype(int)
+    g = np.where(rng.random(n) < 0.6, "I-II", "V-VI").astype(object)
+    c = rng.integers(0, 450, n)          # clusters with several members
+    P = np.stack([np.clip(0.5 * y + 0.6 * rng.random(n), 0, 1) for _ in range(4)])
+    thr = [0.45, 0.5, 0.55, 0.6]
+    ref = M.bootstrap_group_difference(y, None, g, c, thr, M.sensitivity_metric, n_boot=200, seed=9, p_seeds=P)
+    fast = M.bootstrap_sensitivity_difference_fast(y, P, g, c, thr, n_boot=200, seed=9)
+    assert abs(ref[0] - fast[0]) < 1e-12
+    assert np.allclose(ref[3], fast[3], atol=1e-12)
