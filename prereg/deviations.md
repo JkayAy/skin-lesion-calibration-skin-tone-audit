@@ -18,3 +18,13 @@ Companion to the frozen pre-registration (tag `prereg-v1.0`, commit c338085; not
 - Effect on results: none expected; the same frozen checkpoint and preprocessing are used. Each run logs hardware and library versions (CPU inference may differ from GPU in the last floating-point digits; predictions are stored and analysed as computed).
 - Timing: before any model was trained.
 - Approval: author, 18 Nov 2026 ("Yes").
+
+## Deviation 3 (18 Nov 2026): external inference engine (ONNX Runtime instead of PyTorch)
+
+- Frozen text: none conflicts; the plan fixes the models, preprocessing and outputs, not the inference library. Recorded because it changes the software that produces the external predictions.
+- Problem: the author's machine runs the inference in a sandboxed Linux environment where PyTorch cannot be installed (the CPU wheel index is blocked; the default wheel needs more disk than is free). ONNX Runtime 1.20.1 is already installed there.
+- Change: the 10 final checkpoints (Arm A P4-20261118-006, 008-011; Arm B 016, 018-021) are exported to ONNX (opset 17) by `scripts/export_onnx.py` with torch 2.8.0 and timm 1.0.31, the training versions. External predictions are computed by `scripts/predict_external_onnx.py`, which keeps the freeze guard, the write-once rule, the same preprocessing (checked identical to `train.eval_tensor`: max difference 0.0) and the same output format, and checks every ONNX file against its stored SHA-256.
+- Parity check (before any external image was read): for each model, PyTorch and ONNX Runtime sigmoid outputs compared on 48 fixed-seed synthetic inputs; tolerance 1e-4 in probability, fixed in advance. Result: all 10 pass; largest difference 2.4e-7. Limitation: the synthetic inputs give probabilities in a narrow low range (0.002-0.19), so parity on real images is assumed from float precision rather than measured.
+- Effect on results: none expected beyond the last floating-point digits.
+- Timing: after training and model selection on validation data; before any external prediction was made.
+- Approval: author, 18 Nov 2026 ("yes").
