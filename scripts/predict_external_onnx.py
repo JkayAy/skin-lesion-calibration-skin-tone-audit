@@ -43,7 +43,8 @@ def eval_array(img):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", required=True, choices=["ddi", "fitzpatrick17k"])
+    ap.add_argument("--dataset", required=True, choices=["ddi", "fitzpatrick17k", "pad_ufes_20", "ham10000"],
+                    help="pad_ufes_20 / ham10000: internal test split only (labels file filtered to split == test)")
     ap.add_argument("--archives", type=Path, required=True)
     ap.add_argument("--labels", type=Path, required=True)
     ap.add_argument("--onnx", type=Path, required=True, help="folder with the exports and manifest.json")
