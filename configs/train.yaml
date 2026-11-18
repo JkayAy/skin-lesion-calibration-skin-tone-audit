@@ -1,0 +1,24 @@
+# Fixed training configuration (analysis plan section 6). Written 18 Nov 2026,
+# before the pilot and before any model was trained. Grid values are fixed here;
+# selection uses validation AUROC only. Same settings for Arm A and Arm B.
+backbone: convnext_tiny.fb_in1k      # timm, ImageNet-1k pretrained
+input_size: 224
+batch_size: 32
+optimizer: adamw
+weight_decay: 0.05
+max_epochs: 30
+early_stopping_patience: 5           # on validation loss
+scheduler: cosine
+warmup_epochs: 1
+mixed_precision: bf16                # GPU only; CPU runs in float32
+grid:
+  lr: [3.0e-5, 1.0e-4, 3.0e-4]
+  aug: [weak, strong]
+grid_seed: 0                         # grid run once with seed 0
+seeds: [0, 1, 2, 3, 4]               # final models with the selected setting
+augment:
+  # Geometry only, plus mild brightness/contrast. No hue or saturation change,
+  # because colour shifts would alter apparent skin tone.
+  weak:   {crop_scale: [0.8, 1.0], hflip: true, vflip: true, rot90: true, brightness: 0.0, contrast: 0.0}
+  strong: {crop_scale: [0.5, 1.0], hflip: true, vflip: true, rot90: true, brightness: 0.15, contrast: 0.15}
+pilot_auroc_floor: 0.65              # validation split only (note section 5)
