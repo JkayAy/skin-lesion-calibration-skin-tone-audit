@@ -54,3 +54,19 @@ def test_resampler_matches_reference_cluster_index():
     a = Resampler(clusters).sample(np.random.default_rng(7))
     b = M._ClusterIndex(clusters).sample(np.random.default_rng(7))
     assert np.array_equal(a, b)
+
+
+def test_slope_fit_converges_on_overconfident_scores():
+    """Plain Newton diverged here (found in the 18 Nov analysis run); damped Newton
+    must agree with sklearn and never return absurd values."""
+    rng = np.random.default_rng(3)
+    n = 5000
+    y = (rng.random(n) < 0.13).astype(int)
+    z = 6 * (2 * rng.random((5, n)) - 1) + 1.5 * y      # many scores near 0 or 1
+    P = 1 / (1 + np.exp(-z))
+    P[:, :300] = 1.0                                     # exact 1s (clipped to 1 - 1e-6)
+    a, b = F.slope_intercept(y, P)
+    assert np.all(np.isfinite(a)) and np.all(np.abs(a) < 10)
+    for s in range(5):
+        ra, rb = M.calibration_slope_intercept(y, P[s])
+        assert abs(a[s] - ra) < 1e-3 and abs(b[s] - rb) < 1e-3

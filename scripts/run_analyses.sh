@@ -4,7 +4,7 @@
 # Re-run until it prints ALL_DONE. Primary first: Arm A, Fitzpatrick17k, Scale AI tones.
 set -u
 F="$1"; BUDGET="${2:-150}"; START=$(date +%s)
-A=analysis; FZ="$F/$A/frozen_validation.json"
+A=analysis/v2; FZ="$F/analysis/frozen_validation.json"; mkdir -p "$F/$A"
 F17="--clusters $F/dedupe_f17k/f17k_clusters.csv"
 DDI="--clusters $F/dedupe_ddi/ddi_clusters.csv"
 jobs=(

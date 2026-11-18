@@ -48,8 +48,18 @@ def ece(y, P, n_bins=ECE_BINS):
     return out
 
 
-def slope_intercept(y, P, iters=50, tol=1e-10):
-    """Unpenalised logistic regression of y on logit(p), per seed (Newton-Raphson)."""
+def _loglik(y, X, a, b):
+    eta = b[:, None] + a[:, None] * X
+    return (y[None, :] * eta - np.logaddexp(0, eta)).sum(1)
+
+
+def slope_intercept(y, P, iters=100, tol=1e-10):
+    """Unpenalised logistic regression of y on logit(p), per seed.
+
+    Damped Newton-Raphson: each step is halved until the log-likelihood does not
+    decrease, so the fit converges to the maximum-likelihood estimate even when
+    the plain Newton step overshoots (very confident, badly calibrated scores).
+    """
     y = np.asarray(y, float)
     S = P.shape[0]
     if not 0 < y.sum() < len(y):
@@ -58,9 +68,9 @@ def slope_intercept(y, P, iters=50, tol=1e-10):
     X = np.log(Pc / (1 - Pc))                     # (S, n)
     b = np.zeros(S)                               # intercept
     a = np.ones(S)                                # slope
+    ll = _loglik(y, X, a, b)
     for _ in range(iters):
-        eta = np.clip(b[:, None] + a[:, None] * X, -35, 35)
-        mu = 1 / (1 + np.exp(-eta))
+        mu = 1 / (1 + np.exp(-np.clip(b[:, None] + a[:, None] * X, -35, 35)))
         w = mu * (1 - mu)
         r = y[None, :] - mu
         g0, g1 = r.sum(1), (r * X).sum(1)
@@ -71,7 +81,14 @@ def slope_intercept(y, P, iters=50, tol=1e-10):
             da = (h00 * g1 - h01 * g0) / det
         bad = ~np.isfinite(db) | ~np.isfinite(da)
         db[bad] = da[bad] = 0
-        b, a = b + db, a + da
-        if np.all(np.abs(db) + np.abs(da) < tol):
+        step = np.ones(S)
+        for _ in range(60):                       # backtracking line search
+            ll_new = _loglik(y, X, a + step * da, b + step * db)
+            worse = ll_new < ll - 1e-12
+            if not worse.any():
+                break
+            step[worse] /= 2
+        a, b, ll = a + step * da, b + step * db, ll_new
+        if np.all(np.abs(step * db) + np.abs(step * da) < tol):
             break
     return a, b
