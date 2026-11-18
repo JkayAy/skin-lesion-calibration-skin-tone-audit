@@ -44,3 +44,12 @@ Companion to the frozen pre-registration (tag `prereg-v1.0`, commit c338085; not
 - Also reported as a result: the operating-point transfer failure on DDI (pre-registered failure mode "operating point transfer failure").
 - Timing: after external predictions; before any tone-group metric or real group difference was computed.
 - Approval: author, 18 Nov 2026 ("Go with proposed recommendations").
+
+## Deviation 6 (18 Nov 2026): rule for the automatic ITA skin-tone grouping (H3)
+
+- Frozen text: note section 2 (H3) and analysis plan section 7 name "an automatically computed individual typology angle (ITA) from lesion-masked skin pixels" as a sensitivity analysis, never the primary grouping. No lesion masks exist and no annotator is used, so the masking rule was not specified.
+- Rule (fixed before any ITA value was computed; `scripts/compute_ita.py`): fixed study preprocessing (short side 256, centre crop 256); candidate skin = border ring within 15% of the image size of any edge; skin pixels = candidates inside the Chai and Ngan (1999) YCbCr skin map (Cr 133-173, Cb 77-127; IEEE TCSVT 9(4):551-564, doi 10.1109/76.767122); CIELAB (sRGB, D65; checked against scikit-image within 0.005); per-pixel ITA = arctan((L* - 50) / b*) in degrees; image ITA = median; images with fewer than 500 skin pixels excluded and counted. Groups collapse the ITA bins used by Kinyanjui et al. (arXiv:1910.13268): I-II > 41; III-IV 10 to 41; V-VI <= 10. The Fitzpatrick mapping is an author choice, not a validated equivalence. Applied to Fitzpatrick17k and DDI.
+- Gate (fixed in advance): agreement with the human tone labels (Scale AI for Fitzpatrick17k; DDI labels for DDI) is reported as linear-weighted and unweighted Cohen's kappa with the confusion matrix. If linear-weighted kappa is below 0.40, ITA-based tone gaps are reported as uninformative and only the agreement is discussed. The conflicting-tone rule and all other section 7-8 methods apply unchanged.
+- Known limitations, stated in advance: backgrounds, clothing, lighting and white balance in clinical photographs; YCbCr skin maps were developed on face images.
+- Timing: after the main analysis; before any ITA value was computed.
+- Approval: author, 18 Nov 2026 ("Ok go ahead").

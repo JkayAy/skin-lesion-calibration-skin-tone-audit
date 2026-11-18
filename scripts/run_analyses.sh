@@ -20,6 +20,10 @@ jobs=(
 "B fitzpatrick17k centaur labels/fitzpatrick17k_labels.csv --tone-col tone_centaur F17"
 "B fitzpatrick17k agree labels/fitzpatrick17k_labels.csv --tone-col tone_agree F17"
 "B fitzpatrick17k scale_origlabels labels/fitzpatrick17k_labels_original.csv --tone-col tone_scale F17"
+"A fitzpatrick17k ita labels/fitzpatrick17k_labels_ita.csv --tone-col tone_ita F17"
+"B fitzpatrick17k ita labels/fitzpatrick17k_labels_ita.csv --tone-col tone_ita F17"
+"A ddi ita labels/ddi_labels_ita.csv --tone-col tone_ita DDI"
+"B ddi ita labels/ddi_labels_ita.csv --tone-col tone_ita DDI"
 )
 for j in "${jobs[@]}"; do
   set -- $j
