@@ -1,0 +1,20 @@
+# Paper 4: Deviations log
+
+Companion to the frozen pre-registration (tag `prereg-v1.0`, commit c338085; note SHA-256 c6a98c4f..., plan SHA-256 c3a4d5c9...). The frozen files are not edited, so their hashes and the freeze guard stay valid; this file is section 11 of the note in practice. Entries are append-only: each gives the date, what changed, why, when it was found relative to any model result, and the author's approval. All deviations are reported in the paper.
+
+## Deviation 1 (18 Nov 2026): simulation check of detectability redesigned
+
+- Frozen text: analysis plan section 9 (and note section 6). Gaps are injected into one fixed set of real frozen-threshold predictions, repeated 1,000 times; at d = 0 the exclusion rate "should be about 5%".
+- Problem: with one fixed sample, every replicate at d = 0 sees the same data, so the exclusion rate measures only whether that sample's chance difference looks significant across bootstrap seeds. It cannot estimate the false-positive rate, and power at d is conditional on the sample's chance gap. Found by the plan's own required dry run on synthetic data (analysis plan section 11): 60% exclusion at d = 0 on a sample with a chance 6-point gap.
+- Change: each replicate builds a new test set in which the true gap is zero. Clusters (near-duplicate clusters; image-level where none) from the I-II and V-VI groups are pooled; each group is refilled by drawing clusters with replacement, keeping its observed number of clusters; the gap d is injected into the refilled V-VI group by the frozen rule (flip V-VI positives above threshold to benign scores from the same group); the full section 8 bootstrap is run. Gaps, replicate count (1,000), inner bootstrap (1,000, pre-specified), the 80% power criterion and the 5% target at d = 0 are unchanged. Implemented as `p4.power.power_curve_resampled` (commit 8bccd23).
+- Dry-run result (synthetic data sized like Fitzpatrick17k V-VI, about 200 positives; 200 replicates, 300 inner resamples): exclusion 6% at d = 0, 30% at 5, 85% at 10, 100% at 15 and 20. Consistent with the normal-approximation minimum detectable gap of about 9 points (note section 4a).
+- Timing: before any model was trained; no study data used.
+- Approval: author, 18 Nov 2026 ("Yes").
+
+## Deviation 2 (18 Nov 2026): where external predictions are computed
+
+- Frozen text: none conflicts; the plan says images are processed on the author's machine and does not fix where training or external inference runs. Recorded because it affects the data-handling statement.
+- Change: models are trained on a rented GPU (RunPod) using PAD-UFES-20 and HAM10000 only. External predictions for DDI and Fitzpatrick17k are computed on the author's own machine (CPU), so test images never leave it. This avoids any question under the DDI Stanford Research Use Agreement (personal, non-commercial research use) and the Fitzpatrick17k non-commercial licence.
+- Effect on results: none expected; the same frozen checkpoint and preprocessing are used. Each run logs hardware and library versions (CPU inference may differ from GPU in the last floating-point digits; predictions are stored and analysed as computed).
+- Timing: before any model was trained.
+- Approval: author, 18 Nov 2026 ("Yes").
