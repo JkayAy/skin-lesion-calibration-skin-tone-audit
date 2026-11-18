@@ -20,10 +20,11 @@ step() {  # name, out file, command...
   --labels-orig labels/fitzpatrick17k_labels_original.csv --clusters "$F/dedupe_f17k/f17k_clusters.csv" \
   --external "$F/ext_abhishek/complete_clusters.txt" --outdir "$M" > /dev/null || exit 1
 for arm in A B; do
-  for spec in "scale $LP tone_scale" "centaur $LP tone_centaur" "agree $LP tone_agree" "scale_origlabels $LO tone_scale"; do
+  for spec in "scale P tone_scale" "centaur P tone_centaur" "agree P tone_agree" "scale_origlabels O tone_scale"; do
     set -- $spec
+    if [ "$2" = P ]; then lab="$LP"; else lab="$LO"; fi
     step "$arm $1" "$A/results_arm${arm}_fitzpatrick17k_$1.json" python3 scripts/analyse.py --arm $arm \
-      --dataset fitzpatrick17k --tag $1 --predictions "$F/predictions/arm${arm}_fitzpatrick17k.csv" --labels "$2" \
+      --dataset fitzpatrick17k --tag $1 --predictions "$F/predictions/arm${arm}_fitzpatrick17k.csv" --labels "$lab" \
       --tone-col $3 --clusters "$CL" --frozen "$FZ" --out "$A/results_arm${arm}_fitzpatrick17k_$1.json"
   done
 done
