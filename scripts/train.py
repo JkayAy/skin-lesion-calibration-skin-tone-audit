@@ -155,7 +155,8 @@ def main(argv=None):
     rid = run_id(a.out)
     rdir = a.out / rid
     rdir.mkdir(parents=True)
-    git = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    git = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip() \
+        or __import__("os").environ.get("P4_GIT_COMMIT", "")  # archive deployments carry the commit in the env
     log = {"run_id": rid, "arm": a.arm, "lr": a.lr, "aug": a.aug, "seed": a.seed, "backbone": name,
            "smoke_or_timing_only_not_reportable": smoke, "git_commit": git,
            "config_sha256": hashlib.sha256(a.config.read_bytes()).hexdigest(),
