@@ -16,6 +16,8 @@ This repository holds the code for Paper 4: *How reliable are skin-tone fairness
 | Fitzpatrick17k (github.com/mattgroh/fitzpatrick17k; images by request form) | External test | CC BY-NC-SA 3.0 | **No** |
 | DDI (Stanford AIMI) | External test | Stanford Research Use Agreement | **No** |
 
+**Data-quality records.** `data_fixes/` holds short lists of excluded or merged image identifiers with their source labels; these rows stay under the source datasets' licences, not Apache-2.0 (see `data_fixes/README.md`).
+
 **Third-party analysis files.** The duplicate clusters of Abhishek, Jain and Hamarneh (Sci. Data 12:196, 2025) are used in a sensitivity analysis. They come from github.com/kakumarabhishek/Corrected-Skin-Image-Datasets (Apache-2.0) and are downloaded by the user, not redistributed here.
 
 **Consequence.** Every trained model and every external result is for research only.
