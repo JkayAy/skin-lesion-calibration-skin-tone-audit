@@ -1,0 +1,13 @@
+.git
+data/
+labels/
+splits/
+runs/
+checkpoints/
+**/__pycache__
+.pytest_cache
+*.png
+*.jpg
+*.jpeg
+*.zip
+*.tar

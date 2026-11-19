@@ -1,8 +1,2 @@
-pandas==3.0.5
-scikit-learn==1.9.1
-pyyaml==6.0.3
-pytest==9.1.1
-imagehash==4.3.2
-onnxruntime==1.20.1
-torch==2.8.0
-timm==1.0.31
+# See requirements-analysis.txt (CPU analysis, Dockerfile) and requirements-train.txt (GPU training, Dockerfile.train).
+-r requirements-analysis.txt

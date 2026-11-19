@@ -1,0 +1,11 @@
+# Training container for Paper 4 (GPU). Training data (PAD-UFES-20, HAM10000) are mounted, never copied in.
+# Build:  docker build -f Dockerfile.train -t p4-train .
+# Run:    docker run --gpus all --rm -v "<data folder>:/data" -v "<runs folder>:/runs" p4-train \
+#           python scripts/run_grid.py --arms A B --out /runs
+FROM pytorch/pytorch:2.8.0-cuda12.8-cudnn9-runtime
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONHASHSEED=0 MPLBACKEND=Agg
+WORKDIR /app
+COPY requirements-analysis.txt requirements-train.txt ./
+RUN pip install --no-cache-dir -r requirements-analysis.txt timm==1.0.31 onnx
+COPY . .
+CMD ["python", "-c", "import torch, timm; print(torch.__version__, timm.__version__, torch.cuda.is_available())"]
